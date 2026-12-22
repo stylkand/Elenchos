@@ -131,3 +131,12 @@ def test_ranking_is_briefly_cacheable(monkeypatch):
 def test_errors_are_not_cached():
     r = client(FakeDb(ready=False)).get("/api/municipalities")
     assert "cache-control" not in r.headers
+
+
+def test_history(monkeypatch):
+    rows = [{"year": 2024, "score": 80}, {"year": 2025, "score": 70}]
+    monkeypatch.setattr(queries, "history", lambda db, uid: rows if uid == "A" else [])
+    c = client()
+    assert c.get("/api/municipalities/A/history").json() == {"uid": "A", "years": rows}
+    assert c.get("/api/municipalities/ZZ/history").status_code == 404
+    assert c.get("/api/municipalities/bad%20id/history").status_code == 400
