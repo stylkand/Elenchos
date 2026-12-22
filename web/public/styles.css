@@ -99,6 +99,7 @@ td a:hover { text-decoration: underline; }
 .flaglist li { background: #fff7f6; border-left: 3px solid var(--bad); padding: 10px 14px; border-radius: 0 4px 4px 0; }
 .flaglist li.ok { background: #f1f8f4; border-left-color: var(--good); }
 
+.coverage { margin: -16px 0 28px; padding: 10px 14px; border-radius: 4px; background: #fff8e6; color: #6b4a00; font-size: 14px; }
 .panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 18px 20px; margin-bottom: 28px; }
 .panel h2 { margin-bottom: 4px; }
 .panel .note { color: var(--ink-soft); font-size: 13.5px; margin: 0 0 12px; }

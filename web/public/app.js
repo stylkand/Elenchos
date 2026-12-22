@@ -268,6 +268,10 @@ async function renderMunicipality(uid) {
           ["Unidentified payees", pct(m.unknown_payee_share)], ["Contract awards", int.format(m.awards)]]
           .map(([k, v]) => el("div", {}, el("dt", {}, k), el("dd", {}, v))))),
     el("ul", { class: "flaglist" }, flags),
+    m.months_with_data < 12
+      ? el("p", { class: "coverage" }, `Payments were found for ${m.months_with_data} of 12 months. `,
+          "Totals may be incomplete, for example if the year is still running or some decisions were not published.")
+      : null,
     el("section", { class: "panel chart" },
       el("h2", {}, "Payments by month"),
       el("p", { class: "note" }, "December is highlighted, in red when it reaches 20% of the year. Bars far above the dashed line mean spending was bunched into that month."),
