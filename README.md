@@ -5,6 +5,8 @@
 
 **Financial health monitor for the municipalities of Attica.**
 
+[Ελληνικά](README.el.md)
+
 *Elenchos* (έλεγχος) is Greek for "audit". It reads every payment a municipality publishes on
 [Diavgeia](https://diavgeia.gov.gr), the national transparency portal, and turns them into a health score
 and a short list of patterns worth a closer look: one supplier taking most of the money, spending bunched
