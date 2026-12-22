@@ -9,7 +9,20 @@
 --
 -- Flags are patterns worth a closer look, not findings of wrongdoing.
 
-DROP TABLE IF EXISTS supplier_year_next, municipality_month_next, municipality_score_next;
+DROP TABLE IF EXISTS supplier_year_next, municipality_month_next, municipality_score_next, award_contractor_year_next;
+
+-- Contract awards (decision type Δ.1) grouped by municipality, year and contractor.
+CREATE TABLE award_contractor_year_next AS
+SELECT l.org_uid,
+       extract(year FROM l.issue_date)::int AS year,
+       coalesce(l.payee_afm, '') AS contractor_afm,
+       mode() WITHIN GROUP (ORDER BY l.payee_name) AS contractor_name,
+       sum(l.amount)::numeric(16, 2) AS awarded,
+       count(DISTINCT l.ada)::int AS awards
+FROM money_line l
+WHERE l.type_id = 'Δ.1'
+GROUP BY 1, 2, 3;
+CREATE INDEX ON award_contractor_year_next (org_uid, year, awarded DESC);
 
 -- Payments grouped by municipality, year and supplier.
 CREATE TABLE supplier_year_next AS
@@ -69,9 +82,9 @@ dec AS (
   GROUP BY 1, 2
 ),
 awards AS (
-  SELECT org_uid, extract(year FROM issue_date)::int AS year,
-         count(DISTINCT ada)::int AS awards, sum(amount)::numeric(16, 2) AS awarded
-  FROM money_line WHERE type_id = 'Δ.1'
+  SELECT org_uid, year, sum(awards)::int AS awards, sum(awarded)::numeric(16, 2) AS awarded,
+         max(awarded) FILTER (WHERE contractor_afm <> '') AS top_awarded
+  FROM award_contractor_year_next
   GROUP BY 1, 2
 ),
 base AS (
@@ -84,7 +97,8 @@ base AS (
          coalesce(round(coalesce(t.unknown_paid, 0) / nullif(t.total_paid, 0), 4), 0) AS unknown_payee_share,
          d.months_with_data::int,
          coalesce(a.awards, 0) AS awards,
-         coalesce(a.awarded, 0)::numeric(16, 2) AS awarded
+         coalesce(a.awarded, 0)::numeric(16, 2) AS awarded,
+         coalesce(round(a.top_awarded / nullif(a.awarded, 0), 4), 0) AS award_top1_share
   FROM totals t
   JOIN organization o ON o.uid = t.org_uid
   LEFT JOIN conc c USING (org_uid, year)
@@ -112,7 +126,8 @@ FROM base b;
 ALTER TABLE municipality_score_next ADD PRIMARY KEY (org_uid, year);
 
 BEGIN;
-DROP TABLE IF EXISTS supplier_year, municipality_month, municipality_score;
+DROP TABLE IF EXISTS supplier_year, municipality_month, municipality_score, award_contractor_year;
+ALTER TABLE award_contractor_year_next RENAME TO award_contractor_year;
 ALTER TABLE supplier_year_next RENAME TO supplier_year;
 ALTER TABLE municipality_month_next RENAME TO municipality_month;
 ALTER TABLE municipality_score_next RENAME TO municipality_score;
@@ -121,3 +136,4 @@ COMMIT;
 ANALYZE supplier_year;
 ANALYZE municipality_month;
 ANALYZE municipality_score;
+ANALYZE award_contractor_year;
