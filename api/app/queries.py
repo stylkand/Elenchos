@@ -39,7 +39,13 @@ def latest_year(db) -> int | None:
 
 def ranking(db, year: int) -> list[dict]:
     return db.all(
-        f"SELECT {SCORE_COLUMNS} FROM municipality_score s WHERE s.year = %(year)s ORDER BY s.score, s.municipality",
+        f"""
+        SELECT {SCORE_COLUMNS}, p.score AS prev_score
+        FROM municipality_score s
+        LEFT JOIN municipality_score p ON p.org_uid = s.org_uid AND p.year = s.year - 1
+        WHERE s.year = %(year)s
+        ORDER BY s.score, s.municipality
+        """,
         {"year": year},
     )
 
