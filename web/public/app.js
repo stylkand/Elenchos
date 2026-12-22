@@ -247,9 +247,34 @@ function monthChart(months, total) {
     svg("text", { x: pad.l + 4, y: even - 5, "text-anchor": "start", class: "even-label" }, "even spread (1/12 per month)"));
 }
 
+function scoreTrend(rows) {
+  const W = 720, H = 150, pad = { l: 8, r: 8, t: 22, b: 24 };
+  const bw = Math.min(90, (W - pad.l - pad.r) / rows.length);
+  const x0 = pad.l + ((W - pad.l - pad.r) - bw * rows.length) / 2;
+  const y = (v) => pad.t + (H - pad.t - pad.b) * (1 - v / 100);
+  return svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img",
+    "aria-label": `Health score by year: ${rows.map((r) => `${r.year} ${r.score}`).join(", ")}` },
+    rows.map((r, i) => svg("g", {},
+      svg("rect", { x: x0 + i * bw + 10, y: y(r.score), width: bw - 20, height: H - pad.b - y(r.score), rx: 2,
+        class: `trend-bar ${scoreClass(r.score)}` }),
+      svg("text", { x: x0 + i * bw + bw / 2, y: y(r.score) - 6, "text-anchor": "middle", class: "trend-value" }, r.score),
+      svg("text", { x: x0 + i * bw + bw / 2, y: H - 6, "text-anchor": "middle" }, r.year))));
+}
+
+async function fillTrend(slot, uid) {
+  let data;
+  try { data = await api(`/api/municipalities/${encodeURIComponent(uid)}/history`); } catch { return; }
+  if (!data.years || data.years.length < 2) return;
+  slot.replaceChildren(el("section", { class: "panel chart" },
+    el("h2", {}, "Health score over the years"),
+    el("p", { class: "note" }, "Each bar is one year's score out of 100."),
+    scoreTrend(data.years)));
+}
+
 async function renderMunicipality(uid) {
   const m = await api(`/api/municipalities/${encodeURIComponent(uid)}`);
   setTitle(`${muniName(m.name)}, ${m.year}`);
+  const trendSlot = el("div");
   const flags = m.flags.length
     ? m.flags.map((f) => el("li", {}, el("strong", {}, FLAG_LABELS[f] || f), ": ", state.flags[f] || ""))
     : [el("li", { class: "ok" }, "No warning patterns for this year.")];
@@ -272,6 +297,7 @@ async function renderMunicipality(uid) {
       ? el("p", { class: "coverage" }, `Payments were found for ${m.months_with_data} of 12 months. `,
           "Totals may be incomplete, for example if the year is still running or some decisions were not published.")
       : null,
+    trendSlot,
     el("section", { class: "panel chart" },
       el("h2", {}, "Payments by month"),
       el("p", { class: "note" }, "December is highlighted, in red when it reaches 20% of the year. Bars far above the dashed line mean spending was bunched into that month."),
@@ -292,6 +318,7 @@ async function renderMunicipality(uid) {
             el("div", { class: "muted" }, p.date)),
           el("td", { class: "num" }, eur.format(p.amount)))))))),
   );
+  fillTrend(trendSlot, uid);
 }
 
 // ---------------------------------------------------------------- supplier
