@@ -41,6 +41,9 @@ const STRINGS = {
     "rank.filter": "Filter by name",
     "rank.hint": "Lowest scores first. Select a column heading to sort, or a row for details.",
     "rank.csv": "Download CSV",
+    "rank.byflag": "Filter by pattern",
+    "rank.anyflag": "Every municipality",
+    "rank.empty": "No municipality matches these filters.",
     "areas.title": "By regional unit",
     "areas.count": "Municipalities",
     "areas.median": "Median score",
@@ -129,6 +132,9 @@ const STRINGS = {
     "rank.filter": "Φίλτρο ονόματος",
     "rank.hint": "Χαμηλότερος δείκτης πρώτα. Επιλέξτε επικεφαλίδα στήλης για ταξινόμηση ή γραμμή για λεπτομέρειες.",
     "rank.csv": "Λήψη CSV",
+    "rank.byflag": "Φίλτρο ανά μοτίβο",
+    "rank.anyflag": "Όλοι οι δήμοι",
+    "rank.empty": "Κανένας δήμος δεν ταιριάζει με αυτά τα φίλτρα.",
     "areas.title": "Ανά περιφερειακή ενότητα",
     "areas.count": "Δήμοι",
     "areas.median": "Διάμεσος δείκτης",
@@ -225,7 +231,7 @@ function applyStaticText() {
   document.querySelectorAll("[data-i18n-placeholder]").forEach((n) => { n.placeholder = t(n.dataset.i18nPlaceholder); });
 }
 
-const state = { years: [], year: null, flags: {}, areas: [], area: "", filter: "", sort: { key: "score", dir: 1 } };
+const state = { years: [], year: null, flags: {}, areas: [], area: "", flag: "", filter: "", sort: { key: "score", dir: 1 } };
 const $ = (s) => document.querySelector(s);
 // Number formats follow the interface language: 1,234.5 in English, 1.234,5 in Greek.
 const locale = () => (lang === "el" ? "el-GR" : "en-GB");
@@ -335,7 +341,8 @@ async function renderRanking() {
   const data = await api("/api/municipalities");
   const all = data.municipalities;
   const needle = fold(state.filter);
-  const filtered = all.filter((r) => (!state.area || r.area === state.area) && (!needle || fold(r.name).includes(needle)));
+  const filtered = all.filter((r) => (!state.area || r.area === state.area) && (!needle || fold(r.name).includes(needle))
+    && (!state.flag || r.flags.includes(state.flag)));
   const { key, dir } = state.sort;
   const rows = [...filtered].sort((a, b) => {
     const x = a[key], y = b[key];
@@ -356,9 +363,14 @@ async function renderRanking() {
     onclick: () => {
       state.area = value;
       // Keep the choice in the address so the view can be bookmarked or shared.
-      history.replaceState(null, "", value ? `#/?area=${encodeURIComponent(value)}` : "#/");
+      history.replaceState(null, "", rankingHash());
       renderRanking();
     },
+  }, label);
+  const flagCounts = Object.fromEntries(FLAG_KEYS.map((f) => [f, all.filter((r) => (!state.area || r.area === state.area) && r.flags.includes(f)).length]));
+  const flagChip = (value, label) => el("button", {
+    type: "button", class: "chip", "aria-pressed": String(state.flag === value),
+    onclick: () => { state.flag = state.flag === value ? "" : value; history.replaceState(null, "", rankingHash()); renderRanking(); },
   }, label);
   view(
     el("h1", {}, heading),
@@ -370,6 +382,9 @@ async function renderRanking() {
         : flagged === 1 ? t("rank.flagged.one") : t("rank.flagged.many", { n: flagged })),
     hasAreas ? el("div", { class: "chips", role: "group", "aria-label": t("rank.unit") },
       areaChip("", t("rank.all")), ...state.areas.map((a) => areaChip(a, areaName(a)))) : null,
+    el("div", { class: "chips", role: "group", "aria-label": t("rank.byflag") },
+      flagChip("", t("rank.anyflag")),
+      ...FLAG_KEYS.filter((f) => flagCounts[f] || state.flag === f).map((f) => flagChip(f, `${flagLabel(f)} (${flagCounts[f]})`))),
     mapPanel(),
     el("div", { class: "toolbar" },
       el("label", { class: "filter" }, el("span", { class: "sr-only" }, t("rank.filter")),
@@ -398,9 +413,18 @@ async function renderRanking() {
         el("td", { class: "num hide-sm" }, pct(r.december_share)),
         el("td", { class: "hide-sm" }, r.flags.map((f) => el("span", { class: "flag" }, flagLabel(f)))),
       )))),
-    hasAreas && !state.area && !needle ? await areaSummary(data.year, areaChip) : null
+    rows.length ? null : el("p", { class: "no-match" }, t("rank.empty")),
+    hasAreas && !state.area && !state.flag && !needle ? await areaSummary(data.year, areaChip) : null
   );
   updateMap(data.year);
+}
+
+// The ranking's filters live in the address so a filtered view can be bookmarked or shared.
+function rankingHash() {
+  const q = new URLSearchParams();
+  if (state.area) q.set("area", state.area);
+  if (state.flag) q.set("flag", state.flag);
+  return q.toString() ? `#/?${q}` : "#/";
 }
 
 async function areaSummary(year, chipFor) {
@@ -756,8 +780,11 @@ async function route() {
   $("#search-results").hidden = true;
   const [path, query = ""] = (location.hash || "#/").split("?");
   const [, kind, id] = path.split("/");
-  const area = new URLSearchParams(query).get("area");
-  if (!kind) state.area = area || "";
+  const params = new URLSearchParams(query);
+  if (!kind) {
+    state.area = params.get("area") || "";
+    state.flag = FLAG_KEYS.includes(params.get("flag")) ? params.get("flag") : "";
+  }
   const section = kind === "suppliers" || kind === "s" ? "#/suppliers" : "#/";
   document.querySelectorAll(".nav a").forEach((a) =>
     a.setAttribute("aria-current", a.getAttribute("href") === section ? "page" : "false"));
