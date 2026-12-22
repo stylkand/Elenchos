@@ -326,7 +326,24 @@ async function renderMunicipality(uid) {
             el("div", { class: "muted" }, p.date)),
           el("td", { class: "num" }, eur.format(p.amount)))))))),
   );
+  const awards = awardsPanel(m);
+  if (awards) $("#view").append(awards);
   fillTrend(trendSlot, uid);
+}
+
+function awardsPanel(m) {
+  if (!m.awards) return null;
+  const rows = (m.top_contractors || []).map((c) => el("tr", {},
+    el("td", {}, el("a", { href: `#/s/${c.afm}` }, c.name || c.afm), el("div", { class: "muted" }, c.afm)),
+    el("td", { class: "num" }, `${int.format(c.awards)} ${c.awards === 1 ? "award" : "awards"}`),
+    el("td", { class: "num" }, eurShort(c.awarded)),
+    el("td", { class: "num" }, shareCell(c.share))));
+  return el("section", { class: "panel" },
+    el("h2", {}, "Contract awards"),
+    el("p", { class: "note" },
+      `${int.format(m.awards)} awards worth ${eur.format(m.awarded)} in ${m.year}. `,
+      `The largest contractor received ${pct(m.award_top1_share)} of the awarded amount.`),
+    rows.length ? el("table", {}, el("tbody", {}, rows)) : null);
 }
 
 // ---------------------------------------------------------------- supplier
