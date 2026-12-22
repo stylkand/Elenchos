@@ -41,6 +41,12 @@ const STRINGS = {
     "rank.filter": "Filter by name",
     "rank.hint": "Lowest scores first. Select a column heading to sort, or a row for details.",
     "rank.csv": "Download CSV",
+    "loading": "Loading…",
+    "score.title": "Health score {n} of 100",
+    "err.nodata": "No data yet",
+    "err.nodata.how": "Download decisions from Diavgeia and compute the scores:",
+    "err.generic": "Something went wrong",
+    "err.back": "Back to the ranking",
     "rank.byflag": "Filter by pattern",
     "rank.anyflag": "Every municipality",
     "rank.empty": "No municipality matches these filters.",
@@ -132,6 +138,12 @@ const STRINGS = {
     "rank.filter": "Φίλτρο ονόματος",
     "rank.hint": "Χαμηλότερος δείκτης πρώτα. Επιλέξτε επικεφαλίδα στήλης για ταξινόμηση ή γραμμή για λεπτομέρειες.",
     "rank.csv": "Λήψη CSV",
+    "loading": "Φόρτωση…",
+    "score.title": "Δείκτης υγείας {n} στα 100",
+    "err.nodata": "Δεν υπάρχουν ακόμη δεδομένα",
+    "err.nodata.how": "Κατεβάστε τις αποφάσεις από τη Διαύγεια και υπολογίστε τους δείκτες:",
+    "err.generic": "Κάτι πήγε στραβά",
+    "err.back": "Πίσω στην κατάταξη",
     "rank.byflag": "Φίλτρο ανά μοτίβο",
     "rank.anyflag": "Όλοι οι δήμοι",
     "rank.empty": "Κανένας δήμος δεν ταιριάζει με αυτά τα φίλτρα.",
@@ -296,7 +308,7 @@ function fold(s) {
 function scoreClass(s) { return s >= 70 ? "s-good" : s >= 40 ? "s-warn" : "s-bad"; }
 
 function scoreBadge(s) {
-  return el("span", { class: `score ${scoreClass(s)}`, title: `Health score ${s} of 100` },
+  return el("span", { class: `score ${scoreClass(s)}`, title: t("score.title", { n: s }) },
     String(s), el("span", { class: "meter" }, el("span", { style: `width:${s}%` })));
 }
 
@@ -327,11 +339,11 @@ function setTitle(text) { document.title = text ? `${text} | Elenchos` : "Elench
 
 function showError(err) {
   if (err.status === 503) {
-    view(el("div", { class: "empty" }, el("h1", {}, "No data yet"),
-      el("p", {}, "Download decisions from Diavgeia and compute the scores:"), el("pre", {}, "make ingest")));
+    view(el("div", { class: "empty" }, el("h1", {}, t("err.nodata")),
+      el("p", {}, t("err.nodata.how")), el("pre", {}, "make ingest")));
   } else {
-    view(el("div", { class: "empty" }, el("h1", {}, "Something went wrong"), el("p", {}, err.message),
-      el("a", { class: "button", href: "#/" }, "Back to the ranking")));
+    view(el("div", { class: "empty" }, el("h1", {}, t("err.generic")), el("p", {}, err.message),
+      el("a", { class: "button", href: "#/" }, t("err.back"))));
   }
 }
 
@@ -789,7 +801,7 @@ async function route() {
   document.querySelectorAll(".nav a").forEach((a) =>
     a.setAttribute("aria-current", a.getAttribute("href") === section ? "page" : "false"));
   // Only show a loading message if the page takes noticeably long, to avoid flicker.
-  const slow = setTimeout(() => view(el("p", { class: "loading", role: "status" }, "Loading…")), 300);
+  const slow = setTimeout(() => view(el("p", { class: "loading", role: "status" }, t("loading"))), 300);
   try {
     if (kind === "m" && id) await renderMunicipality(decodeURIComponent(id));
     else if (kind === "s" && id) await renderSupplier(decodeURIComponent(id));
