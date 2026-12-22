@@ -90,6 +90,9 @@ function view(...nodes) {
   window.scrollTo(0, 0);
 }
 
+// After navigating, move keyboard focus to the new content so screen readers start there.
+function focusView() { $("#view").focus({ preventScroll: true }); }
+
 function setTitle(text) { document.title = text ? `${text} | Elenchos` : "Elenchos"; }
 
 function showError(err) {
@@ -537,7 +540,7 @@ async function start() {
       $("#year").hidden = true;
     }
   } catch { /* route() shows the error state */ }
-  window.addEventListener("hashchange", route);
+  window.addEventListener("hashchange", () => route().then(focusView));
   route();
 }
 
