@@ -148,14 +148,25 @@ def supplier(db, afm: str, year: int) -> dict | None:
         """,
         {"afm": afm, "year": year},
     )
-    if not rows:
+    awards = db.all(
+        """
+        SELECT a.org_uid AS uid, o.label AS municipality, a.contractor_name AS name, a.awarded, a.awards
+        FROM award_contractor_year a JOIN organization o ON o.uid = a.org_uid
+        WHERE a.contractor_afm = %(afm)s AND a.year = %(year)s
+        ORDER BY a.awarded DESC
+        """,
+        {"afm": afm, "year": year},
+    )
+    if not rows and not awards:
         return None
     return {
         "afm": afm,
-        "name": next((r["name"] for r in rows if r["name"]), None),
+        "name": next((r["name"] for r in rows + awards if r["name"]), None),
         "year": year,
         "total_paid": round(sum(r["paid"] for r in rows), 2),
+        "total_awarded": round(sum(a["awarded"] for a in awards), 2),
         "municipalities": rows,
+        "awards": awards,
         "recent_payments": db.all(
             """
             SELECT l.ada, l.issue_date::text AS date, o.label AS municipality, l.amount, d.subject, d.document_url
