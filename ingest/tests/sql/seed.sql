@@ -21,3 +21,13 @@ SELECT 'T2-' || g, 'T2', 'Β.2.2', make_date(2025, 1 + (g % 12), 5), '{}' FROM g
 INSERT INTO money_line (ada, org_uid, type_id, issue_date, payee_afm, payee_name, amount)
 SELECT ada, 'T2', 'Β.2.2', issue_date, lpad((n % 150 + 300000000)::text, 9, '0'), 'ΣΥΝΕΡΓΑΤΗΣ', 500
 FROM (SELECT ada, issue_date, row_number() OVER (ORDER BY ada) n FROM decision WHERE org_uid = 'T2') d;
+
+-- Contract awards for T1: three to one contractor, one to another.
+INSERT INTO decision (ada, org_uid, type_id, issue_date, raw) VALUES
+  ('T1A-1', 'T1', 'Δ.1', '2025-03-01', '{}'), ('T1A-2', 'T1', 'Δ.1', '2025-05-01', '{}'),
+  ('T1A-3', 'T1', 'Δ.1', '2025-07-01', '{}'), ('T1A-4', 'T1', 'Δ.1', '2025-09-01', '{}');
+INSERT INTO money_line (ada, org_uid, type_id, issue_date, payee_afm, payee_name, amount) VALUES
+  ('T1A-1', 'T1', 'Δ.1', '2025-03-01', '111111111', 'ΜΕΓΑΛΗ ΑΕ', 30000),
+  ('T1A-2', 'T1', 'Δ.1', '2025-05-01', '111111111', 'ΜΕΓΑΛΗ ΑΕ', 30000),
+  ('T1A-3', 'T1', 'Δ.1', '2025-07-01', '111111111', 'ΜΕΓΑΛΗ ΑΕ', 15000),
+  ('T1A-4', 'T1', 'Δ.1', '2025-09-01', '333333333', 'ΑΛΛΗ ΕΠΕ', 25000);
