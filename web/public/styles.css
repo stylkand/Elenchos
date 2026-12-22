@@ -66,6 +66,11 @@ h2 { font-size: 17px; margin: 0 0 10px; }
 .s-warn { color: var(--warn); } .s-warn .meter span { background: var(--warn); }
 .s-bad { color: var(--bad); }   .s-bad .meter span { background: var(--bad); }
 
+.delta { margin-left: 8px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.delta.up { color: var(--good); }
+.delta.down { color: var(--bad); }
+.delta.flat { color: var(--ink-soft); }
+
 .flag {
   display: inline-block; font-size: 12.5px; padding: 2px 8px; border-radius: 999px; margin: 1px 4px 1px 0;
   background: #fbeceb; color: #8c1c13; white-space: nowrap;
