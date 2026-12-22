@@ -20,3 +20,12 @@ BEGIN
   END IF;
   RAISE NOTICE 'scoring checks passed';
 END $$;
+
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM municipality_score WHERE size_band IS NULL
+             OR size_band NOT IN ('small', 'medium', 'large')) THEN
+    RAISE EXCEPTION 'every municipality-year needs a size band';
+  END IF;
+  RAISE NOTICE 'size band checks passed';
+END $$;
