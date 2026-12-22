@@ -73,6 +73,8 @@ function diavgeiaUrl(ada) { return `https://diavgeia.gov.gr/decision/view/${enco
 
 function view(...nodes) { $("#view").replaceChildren(...nodes); window.scrollTo(0, 0); }
 
+function setTitle(text) { document.title = text ? `${text} | Elenchos` : "Elenchos"; }
+
 function showError(err) {
   if (err.status === 503) {
     view(el("div", { class: "empty" }, el("h1", {}, "No data yet"),
@@ -91,6 +93,7 @@ async function renderRanking() {
   const rows = state.area ? all.filter((r) => r.area === state.area) : all;
   const flagged = rows.filter((r) => r.flags.length).length;
   const hasAreas = all.some((r) => r.area);
+  setTitle(`${state.area || (hasAreas ? "Attica" : "Municipal finances")}, ${data.year}`);
   const areaChip = (value, label) => el("button", {
     type: "button", class: "chip", "aria-pressed": String(state.area === value),
     onclick: () => { state.area = value; renderRanking(); },
@@ -246,6 +249,7 @@ function monthChart(months, total) {
 
 async function renderMunicipality(uid) {
   const m = await api(`/api/municipalities/${encodeURIComponent(uid)}`);
+  setTitle(`${muniName(m.name)}, ${m.year}`);
   const flags = m.flags.length
     ? m.flags.map((f) => el("li", {}, el("strong", {}, FLAG_LABELS[f] || f), ": ", state.flags[f] || ""))
     : [el("li", { class: "ok" }, "No warning patterns for this year.")];
@@ -290,6 +294,7 @@ async function renderMunicipality(uid) {
 
 async function renderSupplier(afm) {
   const s = await api(`/api/suppliers/${encodeURIComponent(afm)}`);
+  setTitle(s.name || afm);
   view(
     el("a", { class: "crumb", href: "#/" }, `All municipalities, ${s.year}`),
     el("h1", {}, s.name || afm),
