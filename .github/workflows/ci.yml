@@ -37,6 +37,8 @@ jobs:
           node-version: "22"
       - name: Check dashboard JavaScript
         run: node --check web/public/app.js
+      - name: Check translations
+        run: node scripts/check_i18n.mjs
       - name: Check shell scripts
         run: bash -n scripts/*.sh
       - name: Check links between docs
