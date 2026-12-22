@@ -41,6 +41,11 @@ const STRINGS = {
     "rank.filter": "Filter by name",
     "rank.hint": "Lowest scores first. Select a column heading to sort, or a row for details.",
     "rank.csv": "Download CSV",
+    "peers.title": "Compared with similar municipalities",
+    "peers.note": "These are the municipalities whose total payments were closest this year.",
+    "peers.band.small": "{name} is among Attica's smaller spenders. ",
+    "peers.band.medium": "{name} is among Attica's mid-sized spenders. ",
+    "peers.band.large": "{name} is among Attica's larger spenders. ",
     "trend.title": "Health score over the years",
     "trend.note": "Each bar is one year's score out of 100.",
     "aw.title": "Contract awards",
@@ -145,6 +150,11 @@ const STRINGS = {
     "rank.filter": "Φίλτρο ονόματος",
     "rank.hint": "Χαμηλότερος δείκτης πρώτα. Επιλέξτε επικεφαλίδα στήλης για ταξινόμηση ή γραμμή για λεπτομέρειες.",
     "rank.csv": "Λήψη CSV",
+    "peers.title": "Σύγκριση με παρόμοιους δήμους",
+    "peers.note": "Είναι οι δήμοι με τις πλησιέστερες συνολικές πληρωμές φέτος.",
+    "peers.band.small": "Ο δήμος {name} είναι από τους δήμους της Αττικής με τις μικρότερες δαπάνες. ",
+    "peers.band.medium": "Ο δήμος {name} είναι από τους δήμους της Αττικής με μεσαίες δαπάνες. ",
+    "peers.band.large": "Ο δήμος {name} είναι από τους δήμους της Αττικής με τις μεγαλύτερες δαπάνες. ",
     "trend.title": "Ο δείκτης υγείας ανά έτος",
     "trend.note": "Κάθε στήλη είναι ο δείκτης ενός έτους, στα 100.",
     "aw.title": "Αναθέσεις συμβάσεων",
@@ -672,8 +682,6 @@ async function renderMunicipality(uid) {
   fillTrend(trendSlot, uid);
 }
 
-const SIZE_LABEL = { small: "smaller spenders", medium: "mid-sized spenders", large: "larger spenders" };
-
 function peersPanel(m) {
   if (!m.peers || !m.peers.length) return null;
   const row = (p, self) => el("tr", { class: self ? "self" : null },
@@ -684,13 +692,14 @@ function peersPanel(m) {
     el("td", { class: "num hide-sm" }, pct(p.december_share)));
   const all = [...m.peers, { ...m, self: true }].sort((a, b) => a.total_paid - b.total_paid);
   return el("section", { class: "panel" },
-    el("h2", {}, "Compared with similar municipalities"),
+    el("h2", {}, t("peers.title")),
     el("p", { class: "note" },
-      m.size_band ? `${muniName(m.name)} is among Attica's ${SIZE_LABEL[m.size_band]}. ` : "",
-      "These are the municipalities whose total payments were closest this year."),
+      m.size_band ? t(`peers.band.${m.size_band}`, { name: muniName(m.name) }) : "",
+      t("peers.note")),
     el("table", {},
-      el("thead", {}, el("tr", {}, el("th", {}, "Municipality"), el("th", {}, "Score"), el("th", { class: "num" }, "Paid"),
-        el("th", { class: "num hide-sm" }, "Top supplier"), el("th", { class: "num hide-sm" }, "December"))),
+      el("thead", {}, el("tr", {}, el("th", {}, t("col.municipality")), el("th", {}, t("col.score")),
+        el("th", { class: "num" }, t("col.paid")), el("th", { class: "num hide-sm" }, t("col.top")),
+        el("th", { class: "num hide-sm" }, t("col.december")))),
       el("tbody", {}, all.map((p) => row(p, p.self)))));
 }
 
