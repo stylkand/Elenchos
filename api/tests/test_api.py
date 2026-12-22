@@ -140,3 +140,9 @@ def test_history(monkeypatch):
     assert c.get("/api/municipalities/A/history").json() == {"uid": "A", "years": rows}
     assert c.get("/api/municipalities/ZZ/history").status_code == 404
     assert c.get("/api/municipalities/bad%20id/history").status_code == 400
+
+
+def test_ranking_passes_prev_score_through(monkeypatch):
+    monkeypatch.setattr(queries, "ranking", lambda db, y: [{**ROW, "prev_score": 30}])
+    row = client().get("/api/municipalities").json()["municipalities"][0]
+    assert row["prev_score"] == 30 and row["score"] == 21

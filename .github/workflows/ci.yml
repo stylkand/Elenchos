@@ -61,6 +61,9 @@ jobs:
       - name: Seed synthetic data and score
         run: |
           psql -v ON_ERROR_STOP=1 -q -f ingest/tests/sql/seed.sql
+          psql -v ON_ERROR_STOP=1 -q -f ingest/tests/sql/seed_2024.sql
           psql -v ON_ERROR_STOP=1 -q -f ingest/sql/scores.sql
       - name: Check results
-        run: psql -v ON_ERROR_STOP=1 -f ingest/tests/sql/assert.sql
+        run: |
+          psql -v ON_ERROR_STOP=1 -f ingest/tests/sql/assert.sql
+          psql -v ON_ERROR_STOP=1 -f ingest/tests/sql/assert_history.sql
