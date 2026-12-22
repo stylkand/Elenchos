@@ -392,6 +392,11 @@ async function renderSupplier(afm) {
         el("td", { class: "num" }, `${int.format(m.payments)} payments`),
         el("td", { class: "num" }, eur.format(m.paid)),
         el("td", { class: "num" }, shareCell(m.share))))))) : null,
+    s.total_paid ? el("section", { class: "panel chart" },
+      el("h2", {}, "Payments to this supplier by month"),
+      el("p", { class: "note" }, "All municipalities together. The dashed line is an even spread over the year."),
+      monthChart(Array.from({ length: 12 }, (_, i) =>
+        (s.months || []).find((x) => x.month === i + 1) || { month: i + 1, paid: 0, payments: 0 }), s.total_paid)) : null,
     s.awards && s.awards.length ? el("section", { class: "panel" },
       el("h2", {}, "Contract awards"),
       el("table", {}, el("tbody", {}, s.awards.map((a) => el("tr", {},
