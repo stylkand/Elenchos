@@ -375,26 +375,36 @@ function awardsPanel(m) {
 async function renderSupplier(afm) {
   const s = await api(`/api/suppliers/${encodeURIComponent(afm)}`);
   setTitle(s.name || afm);
+  const n = s.municipalities.length;
+  const paidText = n
+    ? `Paid ${eur.format(s.total_paid)} by ${n} ${n === 1 ? "municipality" : "municipalities"} in ${s.year}.`
+    : `No payments found in ${s.year}.`;
+  const awardText = s.awards && s.awards.length ? ` Awarded contracts worth ${eur.format(s.total_awarded)}.` : "";
   view(
-    el("a", { class: "crumb", href: "#/" }, `All municipalities, ${s.year}`),
+    el("a", { class: "crumb", href: "#/suppliers" }, `All suppliers, ${s.year}`),
     el("h1", {}, s.name || afm),
-    el("p", { class: "lede" }, `Tax id ${afm}. Paid ${eur.format(s.total_paid)} by ${s.municipalities.length} `,
-      s.municipalities.length === 1 ? "municipality" : "municipalities", ` in ${s.year}.`),
-    el("section", { class: "panel" },
+    el("p", { class: "lede" }, `Tax id ${afm}. ${paidText}${awardText}`),
+    n ? el("section", { class: "panel" },
       el("h2", {}, "Who pays this supplier"),
       el("p", { class: "note" }, "Share = this supplier's part of everything that municipality paid."),
       el("table", {}, el("tbody", {}, s.municipalities.map((m) => el("tr", {},
         el("td", {}, el("a", { href: `#/m/${m.uid}` }, muniName(m.municipality))),
         el("td", { class: "num" }, `${int.format(m.payments)} payments`),
         el("td", { class: "num" }, eur.format(m.paid)),
-        el("td", { class: "num" }, shareCell(m.share))))))),
-    el("section", { class: "panel" },
+        el("td", { class: "num" }, shareCell(m.share))))))) : null,
+    s.awards && s.awards.length ? el("section", { class: "panel" },
+      el("h2", {}, "Contract awards"),
+      el("table", {}, el("tbody", {}, s.awards.map((a) => el("tr", {},
+        el("td", {}, el("a", { href: `#/m/${a.uid}` }, muniName(a.municipality))),
+        el("td", { class: "num" }, `${int.format(a.awards)} ${a.awards === 1 ? "award" : "awards"}`),
+        el("td", { class: "num" }, eur.format(a.awarded))))))) : null,
+    s.recent_payments.length ? el("section", { class: "panel" },
       el("h2", {}, "Recent payments"),
       el("table", {}, el("tbody", {}, s.recent_payments.map((p) => el("tr", {},
         el("td", {}, el("a", { href: diavgeiaUrl(p.ada), target: "_blank", rel: "noopener" }, p.date)),
         el("td", {}, muniName(p.municipality)),
         el("td", { class: "muted hide-sm" }, (p.subject || "").slice(0, 90)),
-        el("td", { class: "num" }, eur.format(p.amount))))))),
+        el("td", { class: "num" }, eur.format(p.amount))))))) : null,
   );
 }
 
