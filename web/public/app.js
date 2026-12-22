@@ -1,11 +1,7 @@
 // Elenchos dashboard: plain ES module, hash routing, no build step.
 
-const FLAG_LABELS = {
-  top_supplier: "Dominant supplier",
-  concentrated: "Concentrated spending",
-  december_spike: "December spike",
-  opaque_payees: "Unidentified payees",
-};
+const FLAG_KEYS = ["top_supplier", "concentrated", "december_spike", "opaque_payees"];
+const flagLabel = (f) => (FLAG_KEYS.includes(f) ? t(`flag.${f}`) : f);
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 // ---------------------------------------------------------------- language
@@ -21,6 +17,31 @@ const STRINGS = {
     "foot.data": "Data: public decisions on",
     "foot.flags": "Flags are patterns worth a closer look, not findings of wrongdoing.",
     "foot.method": "How scores work",
+    "flag.top_supplier": "Dominant supplier",
+    "flag.concentrated": "Concentrated spending",
+    "flag.december_spike": "December spike",
+    "flag.opaque_payees": "Unidentified payees",
+    "rank.title.all": "Attica",
+    "rank.title.none": "Municipal finances",
+    "rank.count.one": "1 municipality, ",
+    "rank.count.many": "{n} municipalities, ",
+    "rank.paid": "{amount} in published payments. ",
+    "rank.flagged.none": "No warning patterns.",
+    "rank.flagged.it": "It shows at least one pattern worth a closer look.",
+    "rank.flagged.one": "1 shows at least one pattern worth a closer look.",
+    "rank.flagged.many": "{n} show at least one pattern worth a closer look.",
+    "rank.unit": "Regional unit",
+    "rank.all": "All",
+    "rank.filter": "Filter by name",
+    "rank.hint": "Lowest scores first. Select a column heading to sort, or a row for details.",
+    "rank.csv": "Download CSV",
+    "col.municipality": "Municipality",
+    "col.score": "Health score",
+    "col.paid": "Paid",
+    "col.suppliers": "Suppliers",
+    "col.top": "Top supplier",
+    "col.december": "December",
+    "col.flags": "Flags",
   },
   el: {
     "skip": "Μετάβαση στο περιεχόμενο",
@@ -31,8 +52,44 @@ const STRINGS = {
     "foot.data": "Πηγή: δημόσιες αποφάσεις στη",
     "foot.flags": "Οι επισημάνσεις δείχνουν μοτίβα που αξίζει να εξεταστούν, όχι ευρήματα παρατυπίας.",
     "foot.method": "Πώς υπολογίζεται ο δείκτης",
+    "flag.top_supplier": "Κυρίαρχος προμηθευτής",
+    "flag.concentrated": "Συγκεντρωμένες δαπάνες",
+    "flag.december_spike": "Αιχμή Δεκεμβρίου",
+    "flag.opaque_payees": "Αταύτιστοι δικαιούχοι",
+    "rank.title.all": "Αττική",
+    "rank.title.none": "Οικονομικά δήμων",
+    "rank.count.one": "1 δήμος, ",
+    "rank.count.many": "{n} δήμοι, ",
+    "rank.paid": "{amount} σε δημοσιευμένες πληρωμές. ",
+    "rank.flagged.none": "Κανένα προειδοποιητικό μοτίβο.",
+    "rank.flagged.it": "Εμφανίζει τουλάχιστον ένα μοτίβο που αξίζει προσοχή.",
+    "rank.flagged.one": "1 εμφανίζει τουλάχιστον ένα μοτίβο που αξίζει προσοχή.",
+    "rank.flagged.many": "{n} εμφανίζουν τουλάχιστον ένα μοτίβο που αξίζει προσοχή.",
+    "rank.unit": "Περιφερειακή ενότητα",
+    "rank.all": "Όλες",
+    "rank.filter": "Φίλτρο ονόματος",
+    "rank.hint": "Χαμηλότερος δείκτης πρώτα. Επιλέξτε επικεφαλίδα στήλης για ταξινόμηση ή γραμμή για λεπτομέρειες.",
+    "rank.csv": "Λήψη CSV",
+    "col.municipality": "Δήμος",
+    "col.score": "Δείκτης υγείας",
+    "col.paid": "Πληρωμές",
+    "col.suppliers": "Προμηθευτές",
+    "col.top": "Μεγαλύτερος",
+    "col.december": "Δεκέμβριος",
+    "col.flags": "Επισημάνσεις",
+    "area.Central Athens": "Κεντρικός Τομέας Αθηνών",
+    "area.North Athens": "Βόρειος Τομέας Αθηνών",
+    "area.West Athens": "Δυτικός Τομέας Αθηνών",
+    "area.South Athens": "Νότιος Τομέας Αθηνών",
+    "area.Piraeus": "Πειραιάς",
+    "area.Islands": "Νήσοι",
+    "area.East Attica": "Ανατολική Αττική",
+    "area.West Attica": "Δυτική Αττική",
   },
 };
+
+// Regional units are stored in English; show them in the current language.
+function areaName(a) { return a ? t(`area.${a}`).replace(/^area\./, "") : ""; }
 
 function storedLang() {
   try { return localStorage.getItem("elenchos.lang") || "en"; } catch { return "en"; }
@@ -169,7 +226,8 @@ async function renderRanking() {
     } }, label, key === k ? (dir > 0 ? " ↑" : " ↓") : ""));
   const flagged = rows.filter((r) => r.flags.length).length;
   const hasAreas = all.some((r) => r.area);
-  setTitle(`${state.area || (hasAreas ? "Attica" : "Municipal finances")}, ${data.year}`);
+  const heading = `${state.area ? areaName(state.area) : t(hasAreas ? "rank.title.all" : "rank.title.none")}, ${data.year}`;
+  setTitle(heading);
   const areaChip = (value, label) => el("button", {
     type: "button", class: "chip", "aria-pressed": String(state.area === value),
     onclick: () => {
@@ -180,42 +238,42 @@ async function renderRanking() {
     },
   }, label);
   view(
-    el("h1", {}, `${state.area || (hasAreas ? "Attica" : "Municipal finances")}, ${data.year}`),
+    el("h1", {}, heading),
     el("p", { class: "lede" },
-      `${rows.length} ${rows.length === 1 ? "municipality" : "municipalities"}, `,
-      `${eurShort(rows.reduce((a, r) => a + r.total_paid, 0))} in published payments. `,
-      !flagged ? "No warning patterns."
-        : flagged === rows.length && rows.length === 1 ? "It shows at least one pattern worth a closer look."
-        : `${flagged} ${flagged === 1 ? "shows" : "show"} at least one pattern worth a closer look.`),
-    hasAreas ? el("div", { class: "chips", role: "group", "aria-label": "Regional unit" },
-      areaChip("", "All"), ...state.areas.map((a) => areaChip(a, a))) : null,
+      rows.length === 1 ? t("rank.count.one") : t("rank.count.many", { n: rows.length }),
+      t("rank.paid", { amount: eurShort(rows.reduce((a, r) => a + r.total_paid, 0)) }),
+      !flagged ? t("rank.flagged.none")
+        : flagged === rows.length && rows.length === 1 ? t("rank.flagged.it")
+        : flagged === 1 ? t("rank.flagged.one") : t("rank.flagged.many", { n: flagged })),
+    hasAreas ? el("div", { class: "chips", role: "group", "aria-label": t("rank.unit") },
+      areaChip("", t("rank.all")), ...state.areas.map((a) => areaChip(a, areaName(a)))) : null,
     mapPanel(),
     el("div", { class: "toolbar" },
-      el("label", { class: "filter" }, el("span", { class: "sr-only" }, "Filter municipalities by name"),
-        el("input", { type: "search", placeholder: "Filter by name", value: state.filter, oninput: (e) => {
+      el("label", { class: "filter" }, el("span", { class: "sr-only" }, t("rank.filter")),
+        el("input", { type: "search", placeholder: t("rank.filter"), value: state.filter, oninput: (e) => {
           state.filter = e.target.value;
           clearTimeout(state.filterTimer);
           state.filterTimer = setTimeout(() => { renderRanking().then(() => {
             const i = document.querySelector(".filter input"); i.focus(); i.setSelectionRange(i.value.length, i.value.length);
           }); }, 150);
         } })),
-      el("span", { class: "muted" }, "Lowest scores first. Select a column heading to sort, or a row for details."),
-      el("a", { class: "button", href: `/api/export.csv?year=${data.year}`, download: true }, "Download CSV")),
+      el("span", { class: "muted" }, t("rank.hint")),
+      el("a", { class: "button", href: `/api/export.csv?year=${data.year}`, download: true }, t("rank.csv"))),
     el("table", {},
       el("thead", {}, el("tr", {},
-        sortTh("Municipality", "name"), hasAreas ? el("th", { class: "hide-sm" }, "Regional unit") : null,
-        sortTh("Health score", "score"), sortTh("Paid", "total_paid", "num"),
-        sortTh("Suppliers", "suppliers", "num hide-sm"), sortTh("Top supplier", "top1_share", "num"),
-        sortTh("December", "december_share", "num hide-sm"), el("th", { class: "hide-sm" }, "Flags"))),
+        sortTh(t("col.municipality"), "name"), hasAreas ? el("th", { class: "hide-sm" }, t("rank.unit")) : null,
+        sortTh(t("col.score"), "score"), sortTh(t("col.paid"), "total_paid", "num"),
+        sortTh(t("col.suppliers"), "suppliers", "num hide-sm"), sortTh(t("col.top"), "top1_share", "num"),
+        sortTh(t("col.december"), "december_share", "num hide-sm"), el("th", { class: "hide-sm" }, t("col.flags")))),
       el("tbody", {}, rows.map((r) => el("tr", { class: "link", onclick: () => { location.hash = `#/m/${r.uid}`; } },
         el("td", {}, el("a", { href: `#/m/${r.uid}` }, muniName(r.name))),
-        hasAreas ? el("td", { class: "muted hide-sm" }, r.area || "") : null,
+        hasAreas ? el("td", { class: "muted hide-sm" }, areaName(r.area)) : null,
         el("td", {}, scoreBadge(r.score), changeBadge(r.score, r.prev_score)),
         el("td", { class: "num" }, eurShort(r.total_paid)),
         el("td", { class: "num hide-sm" }, int.format(r.suppliers)),
         el("td", { class: "num" }, shareCell(r.top1_share)),
         el("td", { class: "num hide-sm" }, pct(r.december_share)),
-        el("td", { class: "hide-sm" }, r.flags.map((f) => el("span", { class: "flag" }, FLAG_LABELS[f] || f))),
+        el("td", { class: "hide-sm" }, r.flags.map((f) => el("span", { class: "flag" }, flagLabel(f)))),
       ))))
   );
   updateMap(data.year);
@@ -365,7 +423,7 @@ async function renderMunicipality(uid) {
   setTitle(`${muniName(m.name)}, ${m.year}`);
   const trendSlot = el("div");
   const flags = m.flags.length
-    ? m.flags.map((f) => el("li", {}, el("strong", {}, FLAG_LABELS[f] || f), ": ", state.flags[f] || ""))
+    ? m.flags.map((f) => el("li", {}, el("strong", {}, flagLabel(f)), ": ", state.flags[f] || ""))
     : [el("li", { class: "ok" }, "No warning patterns for this year.")];
   view(
     el("a", { class: "crumb", href: "#/" }, `All municipalities, ${m.year}`),
