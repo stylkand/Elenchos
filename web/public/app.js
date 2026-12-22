@@ -8,7 +8,7 @@ const FLAG_LABELS = {
 };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-const state = { years: [], year: null, flags: {}, areas: [], area: "" };
+const state = { years: [], year: null, flags: {}, areas: [], area: "", sort: { key: "score", dir: 1 } };
 const $ = (s) => document.querySelector(s);
 const eur = new Intl.NumberFormat("en-GB", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 const eurShort = (v) => v >= 1e6 ? `€${(v / 1e6).toFixed(1)}m` : v >= 1e3 ? `€${Math.round(v / 1e3)}k` : eur.format(v);
@@ -102,7 +102,18 @@ function showError(err) {
 async function renderRanking() {
   const data = await api("/api/municipalities");
   const all = data.municipalities;
-  const rows = state.area ? all.filter((r) => r.area === state.area) : all;
+  const filtered = state.area ? all.filter((r) => r.area === state.area) : all;
+  const { key, dir } = state.sort;
+  const rows = [...filtered].sort((a, b) => {
+    const x = a[key], y = b[key];
+    const c = typeof x === "string" ? x.localeCompare(y, "el") : (x ?? -1) - (y ?? -1);
+    return c * dir || a.name.localeCompare(b.name, "el");
+  });
+  const sortTh = (label, k, cls) => el("th", { class: cls, "aria-sort": key === k ? (dir > 0 ? "ascending" : "descending") : "none" },
+    el("button", { type: "button", class: "sort", onclick: () => {
+      state.sort = { key: k, dir: key === k ? -dir : (k === "name" || k === "score" ? 1 : -1) };
+      renderRanking();
+    } }, label, key === k ? (dir > 0 ? " ↑" : " ↓") : ""));
   const flagged = rows.filter((r) => r.flags.length).length;
   const hasAreas = all.some((r) => r.area);
   setTitle(`${state.area || (hasAreas ? "Attica" : "Municipal finances")}, ${data.year}`);
@@ -122,14 +133,14 @@ async function renderRanking() {
       areaChip("", "All"), ...state.areas.map((a) => areaChip(a, a))) : null,
     mapPanel(),
     el("div", { class: "toolbar" },
-      el("span", { class: "muted" }, "Lowest scores first. Select a row for details."),
+      el("span", { class: "muted" }, "Lowest scores first. Select a column heading to sort, or a row for details."),
       el("a", { class: "button", href: `/api/export.csv?year=${data.year}`, download: true }, "Download CSV")),
     el("table", {},
       el("thead", {}, el("tr", {},
-        el("th", {}, "Municipality"), hasAreas ? el("th", { class: "hide-sm" }, "Regional unit") : null,
-        el("th", {}, "Health score"), el("th", { class: "num" }, "Paid"),
-        el("th", { class: "num hide-sm" }, "Suppliers"), el("th", { class: "num" }, "Top supplier"),
-        el("th", { class: "num hide-sm" }, "December"), el("th", { class: "hide-sm" }, "Flags"))),
+        sortTh("Municipality", "name"), hasAreas ? el("th", { class: "hide-sm" }, "Regional unit") : null,
+        sortTh("Health score", "score"), sortTh("Paid", "total_paid", "num"),
+        sortTh("Suppliers", "suppliers", "num hide-sm"), sortTh("Top supplier", "top1_share", "num"),
+        sortTh("December", "december_share", "num hide-sm"), el("th", { class: "hide-sm" }, "Flags"))),
       el("tbody", {}, rows.map((r) => el("tr", { class: "link", onclick: () => { location.hash = `#/m/${r.uid}`; } },
         el("td", {}, el("a", { href: `#/m/${r.uid}` }, muniName(r.name))),
         hasAreas ? el("td", { class: "muted hide-sm" }, r.area || "") : null,
