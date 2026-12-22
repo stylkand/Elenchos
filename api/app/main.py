@@ -71,6 +71,13 @@ def create_app(db) -> Starlette:
         row = queries.municipality(db, uid, year)
         return JSONResponse(row) if row else error(404, "no data for this municipality and year")
 
+    def history(request, year):
+        uid = request.path_params["uid"]
+        if not UID_RE.match(uid):
+            return error(400, "bad municipality id")
+        rows = queries.history(db, uid)
+        return JSONResponse({"uid": uid, "years": rows}) if rows else error(404, "no data for this municipality")
+
     def supplier(request, year):
         afm = request.path_params["afm"]
         if not AFM_RE.match(afm):
@@ -111,6 +118,7 @@ def create_app(db) -> Starlette:
         Route("/api/meta", meta),
         Route("/api/municipalities", guard(ranking)),
         Route("/api/municipalities/{uid}", guard(municipality)),
+        Route("/api/municipalities/{uid}/history", guard(history)),
         Route("/api/suppliers/{afm}", guard(supplier)),
         Route("/api/search", guard(search)),
         Route("/api/map", guard(map_data)),

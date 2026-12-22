@@ -82,6 +82,17 @@ def municipality(db, uid: str, year: int) -> dict | None:
     return row
 
 
+def history(db, uid: str) -> list[dict]:
+    """One row per year for a municipality: score, totals and flags."""
+    return db.all(
+        """
+        SELECT year, score, total_paid, payments, suppliers, top1_share, december_share, flags
+        FROM municipality_score WHERE org_uid = %(uid)s ORDER BY year
+        """,
+        {"uid": uid},
+    )
+
+
 def supplier(db, afm: str, year: int) -> dict | None:
     rows = db.all(
         """
