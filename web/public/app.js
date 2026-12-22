@@ -1,0 +1,386 @@
+// Elenchos dashboard: plain ES module, hash routing, no build step.
+
+const FLAG_LABELS = {
+  top_supplier: "Dominant supplier",
+  concentrated: "Concentrated spending",
+  december_spike: "December spike",
+  opaque_payees: "Unidentified payees",
+};
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+const state = { years: [], year: null, flags: {}, areas: [], area: "" };
+const $ = (s) => document.querySelector(s);
+const eur = new Intl.NumberFormat("en-GB", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+const eurShort = (v) => v >= 1e6 ? `€${(v / 1e6).toFixed(1)}m` : v >= 1e3 ? `€${Math.round(v / 1e3)}k` : eur.format(v);
+const int = new Intl.NumberFormat("en-GB");
+const pct = (v) => (!v ? "0%" : `${(100 * v).toFixed(v >= 0.1 ? 0 : 1)}%`);
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k === "class") node.className = v;
+    else if (k === "style") node.style.cssText = v;
+    else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+    else node.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of children.flat()) {
+    if (c === null || c === undefined || c === false) continue;
+    node.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return node;
+}
+
+function svg(tag, attrs = {}, ...children) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  for (const c of children.flat()) if (c != null) node.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  return node;
+}
+
+class ApiError extends Error {
+  constructor(status, message) { super(message); this.status = status; }
+}
+
+async function api(path) {
+  const sep = path.includes("?") ? "&" : "?";
+  const res = await fetch(state.year ? `${path}${sep}year=${state.year}` : path);
+  if (!res.ok) {
+    let msg = res.statusText;
+    try { msg = (await res.json()).error || msg; } catch { /* not JSON */ }
+    throw new ApiError(res.status, msg);
+  }
+  return res.json();
+}
+
+// "ΔΗΜΟΣ ΑΘΗΝΑΙΩΝ" -> "Αθηναίων"-style display: drop the prefix, keep the rest as published.
+function muniName(label) {
+  return (label || "").replace(/^(ΔΗΜΟΣ|Δήμος|Δημος)\s+/u, "");
+}
+
+function scoreClass(s) { return s >= 70 ? "s-good" : s >= 40 ? "s-warn" : "s-bad"; }
+
+function scoreBadge(s) {
+  return el("span", { class: `score ${scoreClass(s)}`, title: `Health score ${s} of 100` },
+    String(s), el("span", { class: "meter" }, el("span", { style: `width:${s}%` })));
+}
+
+function shareCell(v) {
+  return el("span", { class: "share" }, pct(v), el("span", { class: "bar" }, el("span", { style: `width:${Math.min(100, 100 * v)}%` })));
+}
+
+function diavgeiaUrl(ada) { return `https://diavgeia.gov.gr/decision/view/${encodeURIComponent(ada)}`; }
+
+function view(...nodes) { $("#view").replaceChildren(...nodes); window.scrollTo(0, 0); }
+
+function showError(err) {
+  if (err.status === 503) {
+    view(el("div", { class: "empty" }, el("h1", {}, "No data yet"),
+      el("p", {}, "Download decisions from Diavgeia and compute the scores:"), el("pre", {}, "make ingest")));
+  } else {
+    view(el("div", { class: "empty" }, el("h1", {}, "Something went wrong"), el("p", {}, err.message),
+      el("a", { class: "button", href: "#/" }, "Back to the ranking")));
+  }
+}
+
+// ---------------------------------------------------------------- ranking
+
+async function renderRanking() {
+  const data = await api("/api/municipalities");
+  const all = data.municipalities;
+  const rows = state.area ? all.filter((r) => r.area === state.area) : all;
+  const flagged = rows.filter((r) => r.flags.length).length;
+  const hasAreas = all.some((r) => r.area);
+  const areaChip = (value, label) => el("button", {
+    type: "button", class: "chip", "aria-pressed": String(state.area === value),
+    onclick: () => { state.area = value; renderRanking(); },
+  }, label);
+  view(
+    el("h1", {}, `${state.area || (hasAreas ? "Attica" : "Municipal finances")}, ${data.year}`),
+    el("p", { class: "lede" },
+      `${rows.length} ${rows.length === 1 ? "municipality" : "municipalities"}, `,
+      `${eurShort(rows.reduce((a, r) => a + r.total_paid, 0))} in published payments. `,
+      !flagged ? "No warning patterns."
+        : flagged === rows.length && rows.length === 1 ? "It shows at least one pattern worth a closer look."
+        : `${flagged} ${flagged === 1 ? "shows" : "show"} at least one pattern worth a closer look.`),
+    hasAreas ? el("div", { class: "chips", role: "group", "aria-label": "Regional unit" },
+      areaChip("", "All"), ...state.areas.map((a) => areaChip(a, a))) : null,
+    mapPanel(),
+    el("div", { class: "toolbar" },
+      el("span", { class: "muted" }, "Lowest scores first. Select a row for details."),
+      el("a", { class: "button", href: `/api/export.csv?year=${data.year}`, download: true }, "Download CSV")),
+    el("table", {},
+      el("thead", {}, el("tr", {},
+        el("th", {}, "Municipality"), hasAreas ? el("th", { class: "hide-sm" }, "Regional unit") : null,
+        el("th", {}, "Health score"), el("th", { class: "num" }, "Paid"),
+        el("th", { class: "num hide-sm" }, "Suppliers"), el("th", { class: "num" }, "Top supplier"),
+        el("th", { class: "num hide-sm" }, "December"), el("th", { class: "hide-sm" }, "Flags"))),
+      el("tbody", {}, rows.map((r) => el("tr", { class: "link", onclick: () => { location.hash = `#/m/${r.uid}`; } },
+        el("td", {}, el("a", { href: `#/m/${r.uid}` }, muniName(r.name))),
+        hasAreas ? el("td", { class: "muted hide-sm" }, r.area || "") : null,
+        el("td", {}, scoreBadge(r.score)),
+        el("td", { class: "num" }, eurShort(r.total_paid)),
+        el("td", { class: "num hide-sm" }, int.format(r.suppliers)),
+        el("td", { class: "num" }, shareCell(r.top1_share)),
+        el("td", { class: "num hide-sm" }, pct(r.december_share)),
+        el("td", { class: "hide-sm" }, r.flags.map((f) => el("span", { class: "flag" }, FLAG_LABELS[f] || f))),
+      ))))
+  );
+  updateMap(data.year);
+}
+
+// ---------------------------------------------------------------- map
+
+const SCORE_COLORS = { good: "#11704f", warn: "#d08a1e", bad: "#b42318", none: "#c3cbd3" };
+const mapState = { el: null, map: null, ready: null, year: null, data: null, popup: null };
+
+function fcBounds(features) {
+  let w = 180, s = 90, e = -180, n = -90;
+  const walk = (c) => {
+    if (typeof c[0] === "number") { w = Math.min(w, c[0]); e = Math.max(e, c[0]); s = Math.min(s, c[1]); n = Math.max(n, c[1]); }
+    else c.forEach(walk);
+  };
+  features.forEach((f) => walk(f.geometry.coordinates));
+  return w <= e ? [[w, s], [e, n]] : null;
+}
+
+function mapPanel() {
+  if (!mapState.el) {
+    mapState.el = el("section", { class: "panel map-panel" },
+      el("div", { class: "map", role: "region", "aria-label": "Map of municipalities coloured by health score" }),
+      el("div", { class: "map-foot" },
+        el("span", { class: "key" }, el("i", { style: `background:${SCORE_COLORS.good}` }), "Score 70 and above"),
+        el("span", { class: "key" }, el("i", { style: `background:${SCORE_COLORS.warn}` }), "40 to 69"),
+        el("span", { class: "key" }, el("i", { style: `background:${SCORE_COLORS.bad}` }), "Below 40"),
+        el("span", { class: "key" }, el("i", { style: `background:${SCORE_COLORS.none}` }), "No data"),
+        el("span", {}, "Select a municipality to open it.")));
+  }
+  return mapState.el;
+}
+
+async function updateMap(year) {
+  const panel = mapPanel();
+  const box = panel.querySelector(".map");
+  if (!window.maplibregl) {
+    box.replaceChildren(el("p", { class: "map-msg" }, "The map library could not load. Check your internet connection."));
+    return;
+  }
+  if (mapState.year !== year) {
+    try { mapState.data = await api("/api/map"); } catch { mapState.data = { features: [] }; }
+    mapState.year = year;
+  }
+  if (!mapState.data.features.length) {
+    panel.hidden = true;  // borders not loaded yet: `make map`
+    return;
+  }
+  panel.hidden = false;
+  if (!mapState.map) {
+    mapState.map = new maplibregl.Map({
+      container: box,
+      style: "https://tiles.openfreemap.org/styles/positron",
+      bounds: fcBounds(mapState.data.features),
+      fitBoundsOptions: { padding: 24 },
+      attributionControl: { compact: true },
+    });
+    mapState.map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+    mapState.popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 6 });
+    mapState.ready = new Promise((resolve) => mapState.map.on("load", () => {
+      const m = mapState.map;
+      m.addSource("munis", { type: "geojson", data: mapState.data });
+      m.addLayer({
+        id: "muni-fill", type: "fill", source: "munis",
+        paint: {
+          "fill-color": ["case", ["==", ["get", "score"], null], SCORE_COLORS.none,
+            ["<", ["get", "score"], 40], SCORE_COLORS.bad,
+            ["<", ["get", "score"], 70], SCORE_COLORS.warn, SCORE_COLORS.good],
+          "fill-opacity": 0.6,
+        },
+      });
+      m.addLayer({ id: "muni-line", type: "line", source: "munis", paint: { "line-color": "#ffffff", "line-width": 1 } });
+      m.on("click", "muni-fill", (e) => { location.hash = `#/m/${e.features[0].properties.uid}`; });
+      m.on("mousemove", "muni-fill", (e) => {
+        m.getCanvas().style.cursor = "pointer";
+        const p = e.features[0].properties;
+        const score = p.score === null || p.score === undefined || p.score === "null" ? "no data" : `score ${p.score}`;
+        mapState.popup.setLngLat(e.lngLat).setDOMContent(
+          el("div", {}, el("strong", {}, muniName(p.name)), el("br"), score)).addTo(m);
+      });
+      m.on("mouseleave", "muni-fill", () => { m.getCanvas().style.cursor = ""; mapState.popup.remove(); });
+      resolve();
+    }));
+  }
+  await mapState.ready;
+  const m = mapState.map;
+  m.getSource("munis").setData(mapState.data);
+  m.resize();
+  // Dim municipalities outside the selected regional unit and zoom to it.
+  const sel = state.area;
+  m.setPaintProperty("muni-fill", "fill-opacity", sel ? ["case", ["==", ["get", "area"], sel], 0.7, 0.12] : 0.6);
+  const feats = sel ? mapState.data.features.filter((f) => f.properties.area === sel) : mapState.data.features;
+  const b = fcBounds(feats);
+  if (b) m.fitBounds(b, { padding: 24, duration: 400 });
+}
+
+// ---------------------------------------------------------------- municipality
+
+function monthChart(months, total) {
+  const W = 720, H = 220, pad = { l: 8, r: 8, t: 16, b: 26 };
+  const max = Math.max(...months.map((m) => m.paid), total / 12) * 1.1 || 1;
+  const bw = (W - pad.l - pad.r) / 12;
+  const y = (v) => pad.t + (H - pad.t - pad.b) * (1 - v / max);
+  const even = y(total / 12);
+  const decHot = total && months[11].paid / total >= 0.2;
+  return svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img",
+    "aria-label": `Monthly payments. December ${pct(total ? months[11].paid / total : 0)} of the year.` },
+    months.map((m, i) => {
+      const h = H - pad.b - y(m.paid);
+      return svg("g", {},
+        svg("rect", { x: pad.l + i * bw + 4, y: y(m.paid), width: bw - 8, height: Math.max(0, h), rx: 2,
+          class: i === 11 ? `bar-dec${decHot ? " hot" : ""}` : "bar-month" },
+          svg("title", {}, `${MONTHS[i]}: ${eur.format(m.paid)} in ${int.format(m.payments)} payments`)),
+        svg("text", { x: pad.l + i * bw + bw / 2, y: H - 8, "text-anchor": "middle" }, MONTHS[i]));
+    }),
+    svg("line", { x1: pad.l, x2: W - pad.r, y1: even, y2: even, class: "even" }),
+    svg("text", { x: pad.l + 4, y: even - 5, "text-anchor": "start", class: "even-label" }, "even spread (1/12 per month)"));
+}
+
+async function renderMunicipality(uid) {
+  const m = await api(`/api/municipalities/${encodeURIComponent(uid)}`);
+  const flags = m.flags.length
+    ? m.flags.map((f) => el("li", {}, el("strong", {}, FLAG_LABELS[f] || f), ": ", state.flags[f] || ""))
+    : [el("li", { class: "ok" }, "No warning patterns for this year.")];
+  view(
+    el("a", { class: "crumb", href: "#/" }, `All municipalities, ${m.year}`),
+    el("h1", {}, m.name),
+    m.area ? el("p", { class: "lede" }, m.area) : null,
+    el("div", { class: "summary" },
+      el("div", { class: "bigscore" },
+        el("div", { class: `value ${scoreClass(m.score)}` }, String(m.score)),
+        el("div", { class: "label" }, `Health score out of 100, ${m.year}`)),
+      el("dl", { class: "facts" },
+        ...[["Paid to suppliers", eur.format(m.total_paid)], ["Payments", int.format(m.payments)],
+          ["Suppliers", int.format(m.suppliers)], ["Largest supplier's share", pct(m.top1_share)],
+          ["Top 5 suppliers' share", pct(m.top5_share)], ["Paid in December", pct(m.december_share)],
+          ["Unidentified payees", pct(m.unknown_payee_share)], ["Contract awards", int.format(m.awards)]]
+          .map(([k, v]) => el("div", {}, el("dt", {}, k), el("dd", {}, v))))),
+    el("ul", { class: "flaglist" }, flags),
+    el("section", { class: "panel chart" },
+      el("h2", {}, "Payments by month"),
+      el("p", { class: "note" }, "December is highlighted, in red when it reaches 20% of the year. Bars far above the dashed line mean spending was bunched into that month."),
+      monthChart(m.months, m.total_paid)),
+    el("div", { class: "grid2" },
+      el("section", { class: "panel" },
+        el("h2", {}, "Largest suppliers"),
+        el("p", { class: "note" }, "Share of everything the municipality paid this year."),
+        el("table", {}, el("tbody", {}, m.top_suppliers.map((s) => el("tr", {},
+          el("td", {}, el("a", { href: `#/s/${s.afm}` }, s.name || s.afm), el("div", { class: "muted" }, s.afm)),
+          el("td", { class: "num" }, eurShort(s.paid)),
+          el("td", { class: "num" }, shareCell(s.share))))))),
+      el("section", { class: "panel" },
+        el("h2", {}, "Largest single payments"),
+        el("p", { class: "note" }, "Each links to the original decision on Diavgeia."),
+        el("table", {}, el("tbody", {}, m.largest_payments.map((p) => el("tr", {},
+          el("td", {}, el("a", { href: diavgeiaUrl(p.ada), target: "_blank", rel: "noopener" }, p.name || "Unidentified payee"),
+            el("div", { class: "muted" }, p.date)),
+          el("td", { class: "num" }, eur.format(p.amount)))))))),
+  );
+}
+
+// ---------------------------------------------------------------- supplier
+
+async function renderSupplier(afm) {
+  const s = await api(`/api/suppliers/${encodeURIComponent(afm)}`);
+  view(
+    el("a", { class: "crumb", href: "#/" }, `All municipalities, ${s.year}`),
+    el("h1", {}, s.name || afm),
+    el("p", { class: "lede" }, `Tax id ${afm}. Paid ${eur.format(s.total_paid)} by ${s.municipalities.length} `,
+      s.municipalities.length === 1 ? "municipality" : "municipalities", ` in ${s.year}.`),
+    el("section", { class: "panel" },
+      el("h2", {}, "Who pays this supplier"),
+      el("p", { class: "note" }, "Share = this supplier's part of everything that municipality paid."),
+      el("table", {}, el("tbody", {}, s.municipalities.map((m) => el("tr", {},
+        el("td", {}, el("a", { href: `#/m/${m.uid}` }, muniName(m.municipality))),
+        el("td", { class: "num" }, `${int.format(m.payments)} payments`),
+        el("td", { class: "num" }, eur.format(m.paid)),
+        el("td", { class: "num" }, shareCell(m.share))))))),
+    el("section", { class: "panel" },
+      el("h2", {}, "Recent payments"),
+      el("table", {}, el("tbody", {}, s.recent_payments.map((p) => el("tr", {},
+        el("td", {}, el("a", { href: diavgeiaUrl(p.ada), target: "_blank", rel: "noopener" }, p.date)),
+        el("td", {}, muniName(p.municipality)),
+        el("td", { class: "muted hide-sm" }, (p.subject || "").slice(0, 90)),
+        el("td", { class: "num" }, eur.format(p.amount))))))),
+  );
+}
+
+// ---------------------------------------------------------------- search
+
+function initSearch() {
+  const input = $("#search"), box = $("#search-results");
+  let timer = null;
+  const close = () => { box.hidden = true; };
+  input.addEventListener("input", () => {
+    clearTimeout(timer);
+    const q = input.value.trim();
+    if (q.length < 2) { close(); return; }
+    timer = setTimeout(async () => {
+      let r;
+      try { r = await api(`/api/search?q=${encodeURIComponent(q)}`); } catch { close(); return; }
+      const items = [];
+      if (r.municipalities.length) {
+        items.push(el("h3", {}, "Municipalities"),
+          ...r.municipalities.map((m) => el("a", { href: `#/m/${m.uid}`, onclick: close }, muniName(m.name))));
+      }
+      if (r.suppliers.length) {
+        items.push(el("h3", {}, "Suppliers"),
+          ...r.suppliers.map((s) => el("a", { href: `#/s/${s.afm}`, onclick: close }, s.name || s.afm,
+            el("span", { class: "sub" }, `${s.afm}, ${eurShort(s.paid)} from ${s.municipalities} `,
+              s.municipalities === 1 ? "municipality" : "municipalities"))));
+      }
+      box.replaceChildren(...(items.length ? items : [el("div", { class: "none" }, "No matches")]));
+      box.hidden = false;
+    }, 200);
+  });
+  input.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+  document.addEventListener("click", (e) => { if (!e.target.closest(".search")) close(); });
+}
+
+// ---------------------------------------------------------------- routing
+
+async function route() {
+  $("#search-results").hidden = true;
+  const [, kind, id] = (location.hash || "#/").split("/");
+  try {
+    if (kind === "m" && id) await renderMunicipality(decodeURIComponent(id));
+    else if (kind === "s" && id) await renderSupplier(decodeURIComponent(id));
+    else await renderRanking();
+  } catch (err) {
+    showError(err);
+  }
+}
+
+async function start() {
+  $("#method-link").addEventListener("click", (e) => { e.preventDefault(); $("#method").showModal(); });
+  initSearch();
+  try {
+    const meta = await (await fetch("/api/meta")).json();
+    if (meta.years) {
+      state.years = meta.years;
+      state.year = meta.years[0];
+      state.flags = meta.flags || {};
+      state.areas = meta.areas || [];
+      const sel = $("#year");
+      sel.replaceChildren(...meta.years.map((y) => el("option", { value: y }, y)));
+      sel.addEventListener("change", () => { state.year = Number(sel.value); route(); });
+      if (meta.last_run && meta.last_run.finished_at) {
+        $("#last-run").textContent = `Data downloaded ${meta.last_run.finished_at.slice(0, 16)}`;
+      }
+    } else {
+      $("#year").hidden = true;
+    }
+  } catch { /* route() shows the error state */ }
+  window.addEventListener("hashchange", route);
+  route();
+}
+
+start();

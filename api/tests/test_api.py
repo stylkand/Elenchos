@@ -1,0 +1,122 @@
+import sys
+from pathlib import Path
+
+from starlette.testclient import TestClient
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from app import queries  # noqa: E402
+from app.main import create_app  # noqa: E402
+
+
+class FakeDb:
+    """Answers the readiness/latest-year checks; everything else is patched per test."""
+
+    def __init__(self, ready=True, latest=2025):
+        self.ready, self.latest = ready, latest
+
+    def all(self, q, p=None):
+        if "to_regclass" in q:
+            return [{"ready": self.ready}]
+        if "max(year)" in q:
+            return [{"y": self.latest}]
+        return []
+
+    def one(self, q, p=None):
+        r = self.all(q, p)
+        return r[0] if r else None
+
+    def value(self, q, p=None):
+        r = self.one(q, p)
+        return next(iter(r.values())) if r else None
+
+
+def client(db=None):
+    return TestClient(create_app(db or FakeDb()))
+
+
+ROW = {"uid": "A", "name": "ΔΗΜΟΣ ΑΛΦΑ", "area": "North Athens", "year": 2025, "score": 21, "total_paid": 1024000.0, "payments": 280,
+       "suppliers": 41, "top1_share": 0.8174, "top5_share": 0.84, "hhi": 0.669, "december_share": 0.21,
+       "unknown_payee_share": 0.0, "awards": 1, "awarded": 24800.0, "flags": ["top_supplier", "december_spike"]}
+
+
+def test_health_and_503_before_ingest():
+    c = client(FakeDb(ready=False))
+    assert c.get("/api/health").json() == {"ok": True, "data_loaded": False}
+    for path in ["/api/meta", "/api/municipalities", "/api/municipalities/A", "/api/suppliers/123456789",
+                 "/api/search?q=ab", "/api/export.csv"]:
+        r = c.get(path)
+        assert r.status_code == 503 and "make ingest" in r.json()["error"], path
+
+
+def test_year_defaults_to_latest_and_is_validated(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(queries, "ranking", lambda db, y: seen.setdefault("y", y) and [])
+    c = client()
+    assert c.get("/api/municipalities").json()["year"] == 2025 and seen["y"] == 2025
+    for bad in ["20x5", "1999", "abcd"]:
+        assert c.get(f"/api/municipalities?year={bad}").status_code == 400
+
+
+def test_no_scores_yet_is_503():
+    assert client(FakeDb(latest=None)).get("/api/municipalities").status_code == 503
+
+
+def test_ids_are_validated_before_sql(monkeypatch):
+    called = []
+    monkeypatch.setattr(queries, "municipality", lambda *a: called.append(a))
+    monkeypatch.setattr(queries, "supplier", lambda *a: called.append(a))
+    c = client()
+    assert c.get("/api/municipalities/bad%20id;drop").status_code == 400
+    assert c.get("/api/suppliers/12345").status_code == 400
+    assert c.get("/api/suppliers/abcdefghi").status_code == 400
+    assert called == []
+
+
+def test_not_found(monkeypatch):
+    monkeypatch.setattr(queries, "municipality", lambda db, uid, y: None)
+    monkeypatch.setattr(queries, "supplier", lambda db, afm, y: None)
+    c = client()
+    assert c.get("/api/municipalities/ZZ").status_code == 404
+    assert c.get("/api/suppliers/123456789").status_code == 404
+
+
+def test_detail_passes_year(monkeypatch):
+    monkeypatch.setattr(queries, "municipality", lambda db, uid, y: {**ROW, "uid": uid, "year": y})
+    body = client().get("/api/municipalities/A?year=2024").json()
+    assert body["uid"] == "A" and body["year"] == 2024
+
+
+def test_search_short_query_skips_db(monkeypatch):
+    monkeypatch.setattr(queries, "search", lambda *a: (_ for _ in ()).throw(AssertionError("called")))
+    assert client().get("/api/search?q=a").json() == {"municipalities": [], "suppliers": []}
+
+
+def test_export_csv(monkeypatch):
+    monkeypatch.setattr(queries, "ranking", lambda db, y: [ROW])
+    r = client().get("/api/export.csv")
+    text = r.content.decode("utf-8")
+    assert r.headers["content-type"].startswith("text/csv")
+    assert 'filename="elenchos-2025.csv"' in r.headers["content-disposition"]
+    assert text.startswith("\ufeffname,area,year,score,total_paid")
+    assert "North Athens" in text
+    assert "ΔΗΜΟΣ ΑΛΦΑ" in text and "top_supplier december_spike" in text
+
+
+def test_map_returns_feature_collection(monkeypatch):
+    fc = {"type": "FeatureCollection", "features": [{"type": "Feature", "geometry": {"type": "MultiPolygon",
+          "coordinates": []}, "properties": {"uid": "A", "score": 21}}]}
+    seen = {}
+    monkeypatch.setattr(queries, "map_features", lambda db, y: seen.setdefault("y", y) and fc)
+    r = client().get("/api/map?year=2024")
+    assert r.json() == fc and seen["y"] == 2024
+    assert "max-age" in r.headers["cache-control"]
+
+
+def test_map_empty_when_shapes_table_missing():
+    class NoShapes(FakeDb):
+        def all(self, q, p=None):
+            if "municipality_shape" in q:
+                return [{"ok": False}]
+            return super().all(q, p)
+    assert queries.map_features(NoShapes(), 2025) == {"type": "FeatureCollection", "features": []}

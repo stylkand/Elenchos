@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Elenchos: financial health monitor for the municipalities of Attica</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600&family=Literata:opsz,wght@7..72,600;7..72,700&display=swap" rel="stylesheet">
+  <link href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css" rel="stylesheet">
+  <link href="styles.css" rel="stylesheet">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#/">
+      <span class="wordmark">Elenchos</span>
+      <span class="tagline">Financial health monitor for the municipalities of Attica</span>
+    </a>
+    <div class="tools">
+      <div class="search">
+        <label for="search" class="sr-only">Search municipalities or suppliers</label>
+        <input id="search" type="search" placeholder="Municipality, supplier or tax id" autocomplete="off">
+        <div id="search-results" class="search-results" hidden></div>
+      </div>
+      <label class="year">
+        <span class="sr-only">Year</span>
+        <select id="year"></select>
+      </label>
+    </div>
+  </header>
+
+  <main id="view" class="view" aria-live="polite"></main>
+
+  <footer class="foot">
+    <p>Data: public decisions on <a href="https://diavgeia.gov.gr" target="_blank" rel="noopener">Diavgeia</a>.
+       Flags are patterns worth a closer look, not findings of wrongdoing.
+       <a href="#" id="method-link">How scores work</a></p>
+    <p id="last-run"></p>
+  </footer>
+
+  <dialog id="method" class="method">
+    <h2>How scores work</h2>
+    <p>Every payment a municipality finalises is published on Diavgeia with the supplier's tax id and the amount.
+       Elenchos adds them up per municipality and year and measures four things:</p>
+    <dl>
+      <dt>Top supplier share</dt><dd>Share of all payments that went to the single largest supplier. Flagged at 25%.</dd>
+      <dt>Concentration (HHI)</dt><dd>How spread out payments are across suppliers, from 0 (spread) to 1 (one supplier). Flagged at 0.15.</dd>
+      <dt>December share</dt><dd>Share of the year's payments made in December. An even year is about 8%. Flagged at 20%, a sign of year-end rushing.</dd>
+      <dt>Unidentified payees</dt><dd>Share of money paid where no supplier tax id was published. Flagged at 30%.</dd>
+    </dl>
+    <p>The health score starts at 100 and loses up to 35 points for the top supplier share, 25 for concentration,
+       25 for the December share and 15 for unidentified payees. Large utilities, social payments and loan repayments
+       can push the numbers up for legitimate reasons, so a flag is a prompt to look, not a conclusion.</p>
+    <form method="dialog"><button class="button">Close</button></form>
+  </dialog>
+
+  <script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
