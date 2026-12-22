@@ -50,6 +50,25 @@ def ranking(db, year: int) -> list[dict]:
     )
 
 
+def areas(db, year: int) -> list[dict]:
+    """One row per regional unit: how many municipalities, their median score, money and flags."""
+    return db.all(
+        """
+        SELECT area,
+               count(*) AS municipalities,
+               round(percentile_cont(0.5) WITHIN GROUP (ORDER BY score)::numeric, 0) AS median_score,
+               min(score) AS min_score,
+               sum(total_paid) AS total_paid,
+               count(*) FILTER (WHERE jsonb_array_length(flags) > 0) AS flagged
+        FROM municipality_score
+        WHERE year = %(year)s AND area IS NOT NULL
+        GROUP BY area
+        ORDER BY median_score, area
+        """,
+        {"year": year},
+    )
+
+
 def municipality(db, uid: str, year: int) -> dict | None:
     row = db.one(f"SELECT {SCORE_COLUMNS} FROM municipality_score s WHERE s.org_uid = %(uid)s AND s.year = %(year)s",
                  {"uid": uid, "year": year})

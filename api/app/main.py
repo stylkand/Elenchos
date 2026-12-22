@@ -65,6 +65,9 @@ def create_app(db) -> Starlette:
     def ranking(request, year):
         return JSONResponse({"year": year, "municipalities": queries.ranking(db, year)}, headers=SHORT_CACHE)
 
+    def areas(request, year):
+        return JSONResponse({"year": year, "areas": queries.areas(db, year)}, headers=SHORT_CACHE)
+
     def municipality(request, year):
         uid = request.path_params["uid"]
         if not UID_RE.match(uid):
@@ -140,6 +143,7 @@ def create_app(db) -> Starlette:
         Route("/api/health", health),
         Route("/api/meta", meta),
         Route("/api/municipalities", guard(ranking)),
+        Route("/api/areas", guard(areas)),
         Route("/api/municipalities/{uid}", guard(municipality)),
         Route("/api/municipalities/{uid}/history", guard(history)),
         Route("/api/municipalities/{uid}/payments.csv", guard(payments_csv)),
