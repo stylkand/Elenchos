@@ -8,6 +8,40 @@ const FLAG_LABELS = {
 };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
+// ---------------------------------------------------------------- language
+
+// English is the default; other languages fall back to English for any missing key.
+const STRINGS = {
+  en: {
+    "skip": "Skip to content",
+    "tagline": "Financial health monitor for the municipalities of Attica",
+    "nav.municipalities": "Municipalities",
+    "nav.suppliers": "Suppliers",
+    "search.placeholder": "Municipality, supplier or tax id",
+    "foot.data": "Data: public decisions on",
+    "foot.flags": "Flags are patterns worth a closer look, not findings of wrongdoing.",
+    "foot.method": "How scores work",
+  },
+};
+
+function storedLang() {
+  try { return localStorage.getItem("elenchos.lang") || "en"; } catch { return "en"; }
+}
+
+let lang = storedLang();
+
+function t(key, vars = {}) {
+  const s = (STRINGS[lang] && STRINGS[lang][key]) ?? STRINGS.en[key] ?? key;
+  return s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ""));
+}
+
+// Translate the fixed parts of the page (header, footer) marked with data-i18n.
+function applyStaticText() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach((n) => { n.textContent = t(n.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((n) => { n.placeholder = t(n.dataset.i18nPlaceholder); });
+}
+
 const state = { years: [], year: null, flags: {}, areas: [], area: "", filter: "", sort: { key: "score", dir: 1 } };
 const $ = (s) => document.querySelector(s);
 const eur = new Intl.NumberFormat("en-GB", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
@@ -527,6 +561,7 @@ async function route() {
 }
 
 async function start() {
+  applyStaticText();
   $("#method-link").addEventListener("click", (e) => { e.preventDefault(); $("#method").showModal(); });
   initSearch();
   try {

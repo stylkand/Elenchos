@@ -13,20 +13,20 @@
   <link href="styles.css" rel="stylesheet">
 </head>
 <body>
-  <a class="skip" href="#view">Skip to content</a>
+  <a class="skip" href="#view" data-i18n="skip">Skip to content</a>
   <header class="top">
     <a class="brand" href="#/">
       <span class="wordmark">Elenchos</span>
-      <span class="tagline">Financial health monitor for the municipalities of Attica</span>
+      <span class="tagline" data-i18n="tagline">Financial health monitor for the municipalities of Attica</span>
     </a>
     <nav class="nav" aria-label="Sections">
-      <a href="#/">Municipalities</a>
-      <a href="#/suppliers">Suppliers</a>
+      <a href="#/" data-i18n="nav.municipalities">Municipalities</a>
+      <a href="#/suppliers" data-i18n="nav.suppliers">Suppliers</a>
     </nav>
     <div class="tools">
       <div class="search">
         <label for="search" class="sr-only">Search municipalities or suppliers</label>
-        <input id="search" type="search" placeholder="Municipality, supplier or tax id" autocomplete="off">
+        <input id="search" type="search" placeholder="Municipality, supplier or tax id" data-i18n-placeholder="search.placeholder" autocomplete="off">
         <div id="search-results" class="search-results" hidden></div>
       </div>
       <label class="year">
@@ -39,9 +39,10 @@
   <main id="view" class="view" aria-live="polite" tabindex="-1"></main>
 
   <footer class="foot">
-    <p>Data: public decisions on <a href="https://diavgeia.gov.gr" target="_blank" rel="noopener">Diavgeia</a>.
-       Flags are patterns worth a closer look, not findings of wrongdoing.
-       <a href="#" id="method-link">How scores work</a></p>
+    <p><span data-i18n="foot.data">Data: public decisions on</span>
+       <a href="https://diavgeia.gov.gr" target="_blank" rel="noopener">Diavgeia</a>.
+       <span data-i18n="foot.flags">Flags are patterns worth a closer look, not findings of wrongdoing.</span>
+       <a href="#" id="method-link" data-i18n="foot.method">How scores work</a></p>
     <p id="last-run"></p>
   </footer>
 
