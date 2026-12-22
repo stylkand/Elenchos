@@ -167,6 +167,16 @@ def supplier(db, afm: str, year: int) -> dict | None:
         "total_awarded": round(sum(a["awarded"] for a in awards), 2),
         "municipalities": rows,
         "awards": awards,
+        "months": db.all(
+            """
+            SELECT extract(month FROM issue_date)::int AS month, sum(amount) AS paid, count(*)::int AS payments
+            FROM money_line
+            WHERE payee_afm = %(afm)s AND type_id = 'Β.2.2'
+              AND issue_date >= make_date(%(year)s, 1, 1) AND issue_date < make_date(%(year)s + 1, 1, 1)
+            GROUP BY 1 ORDER BY 1
+            """,
+            {"afm": afm, "year": year},
+        ),
         "recent_payments": db.all(
             """
             SELECT l.ada, l.issue_date::text AS date, o.label AS municipality, l.amount, d.subject, d.document_url
