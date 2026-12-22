@@ -41,6 +41,8 @@ const STRINGS = {
     "rank.filter": "Filter by name",
     "rank.hint": "Lowest scores first. Select a column heading to sort, or a row for details.",
     "rank.csv": "Download CSV",
+    "nf.title": "Page not found",
+    "nf.text": "This address doesn't match any page of the dashboard.",
     "method.title": "How scores work",
     "method.intro": "Every payment a municipality finalises is published on Diavgeia with the supplier's tax id and the amount. Elenchos adds them up per municipality and year and measures four things:",
     "method.top": "Top supplier share",
@@ -168,6 +170,8 @@ const STRINGS = {
     "rank.filter": "Φίλτρο ονόματος",
     "rank.hint": "Χαμηλότερος δείκτης πρώτα. Επιλέξτε επικεφαλίδα στήλης για ταξινόμηση ή γραμμή για λεπτομέρειες.",
     "rank.csv": "Λήψη CSV",
+    "nf.title": "Η σελίδα δεν βρέθηκε",
+    "nf.text": "Αυτή η διεύθυνση δεν αντιστοιχεί σε καμία σελίδα του πίνακα.",
     "method.title": "Πώς υπολογίζεται ο δείκτης",
     "method.intro": "Κάθε πληρωμή που οριστικοποιεί ένας δήμος δημοσιεύεται στη Διαύγεια με τον ΑΦΜ του προμηθευτή και το ποσό. Το Elenchos τις αθροίζει ανά δήμο και έτος και μετρά τέσσερα πράγματα:",
     "method.top": "Μερίδιο μεγαλύτερου προμηθευτή",
@@ -397,6 +401,12 @@ function view(...nodes) {
 function focusView() { $("#view").focus({ preventScroll: true }); }
 
 function setTitle(text) { document.title = text ? `${text} | Elenchos` : "Elenchos"; }
+
+function renderNotFound() {
+  setTitle(t("nf.title"));
+  view(el("div", { class: "empty" }, el("h1", {}, t("nf.title")), el("p", {}, t("nf.text")),
+    el("a", { class: "button", href: "#/" }, t("err.back"))));
+}
 
 function showError(err) {
   if (err.status === 503) {
@@ -866,7 +876,8 @@ async function route() {
     if (kind === "m" && id) await renderMunicipality(decodeURIComponent(id));
     else if (kind === "s" && id) await renderSupplier(decodeURIComponent(id));
     else if (kind === "suppliers") await renderSuppliers();
-    else await renderRanking();
+    else if (!kind) await renderRanking();
+    else renderNotFound();
   } catch (err) {
     showError(err);
   } finally {
