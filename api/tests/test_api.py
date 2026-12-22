@@ -181,3 +181,15 @@ def test_payments_csv(monkeypatch):
     assert r.content.decode("utf-8").startswith("\ufeffdate,ada,afm,supplier,amount,subject")
     assert c.get("/api/municipalities/ZZ/payments.csv").status_code == 404
     assert c.get("/api/municipalities/bad%20id/payments.csv").status_code == 400
+
+
+def test_unknown_api_path_returns_json_404():
+    r = client().get("/api/does-not-exist")
+    assert r.status_code == 404
+    assert r.json() == {"error": "not found"}
+
+
+def test_wrong_method_returns_json_405():
+    r = client().post("/api/municipalities")
+    assert r.status_code == 405
+    assert "error" in r.json()
