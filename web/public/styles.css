@@ -203,3 +203,4 @@ td a:hover { text-decoration: underline; }
 }
 
 .area-summary { margin-top: 28px; }
+.no-match { padding: 18px 12px; color: var(--ink-soft); }
