@@ -72,3 +72,13 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f ingest/tests/sql/assert.sql
           psql -v ON_ERROR_STOP=1 -f ingest/tests/sql/assert_history.sql
           psql -v ON_ERROR_STOP=1 -f ingest/tests/sql/assert_awards.sql
+
+  images:
+    name: Docker images build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate compose file
+        run: docker compose config --quiet
+      - name: Build images
+        run: docker compose --profile ingest build
