@@ -1,4 +1,4 @@
-.PHONY: up probe ingest rescore map down reset logs smoke test psql help
+.PHONY: up probe ingest rescore map down reset logs smoke test psql help backup
 
 up:            ## build and start db, api, web
 	docker compose up -d --build
@@ -33,6 +33,9 @@ psql:          ## open a SQL prompt in the database
 test:          ## unit tests (needs python3 + pytest + starlette + httpx)
 	cd ingest && python3 -m pytest -q
 	cd api && python3 -m pytest -q
+
+backup:        ## dump the database to ~/backups
+	./scripts/backup.sh
 
 help:          ## list commands
 	@awk -F':.*## ' '/^[a-z-]+:.*## /{printf "  make %-9s %s\n", $$1, $$2}' Makefile
