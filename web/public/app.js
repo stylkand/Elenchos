@@ -41,6 +41,12 @@ const STRINGS = {
     "rank.filter": "Filter by name",
     "rank.hint": "Lowest scores first. Select a column heading to sort, or a row for details.",
     "rank.csv": "Download CSV",
+    "search.munis": "Municipalities",
+    "search.suppliers": "Suppliers",
+    "search.sub.one": "{afm}, {amount} from 1 municipality",
+    "search.sub.many": "{afm}, {amount} from {n} municipalities",
+    "search.none": "No matches",
+    "nav.label": "Sections",
     "peers.title": "Compared with similar municipalities",
     "peers.note": "These are the municipalities whose total payments were closest this year.",
     "peers.band.small": "{name} is among Attica's smaller spenders. ",
@@ -150,6 +156,12 @@ const STRINGS = {
     "rank.filter": "Φίλτρο ονόματος",
     "rank.hint": "Χαμηλότερος δείκτης πρώτα. Επιλέξτε επικεφαλίδα στήλης για ταξινόμηση ή γραμμή για λεπτομέρειες.",
     "rank.csv": "Λήψη CSV",
+    "search.munis": "Δήμοι",
+    "search.suppliers": "Προμηθευτές",
+    "search.sub.one": "{afm}, {amount} από 1 δήμο",
+    "search.sub.many": "{afm}, {amount} από {n} δήμους",
+    "search.none": "Δεν βρέθηκαν αποτελέσματα",
+    "nav.label": "Ενότητες",
     "peers.title": "Σύγκριση με παρόμοιους δήμους",
     "peers.note": "Είναι οι δήμοι με τις πλησιέστερες συνολικές πληρωμές φέτος.",
     "peers.band.small": "Ο δήμος {name} είναι από τους δήμους της Αττικής με τις μικρότερες δαπάνες. ",
@@ -265,6 +277,7 @@ function applyStaticText() {
   document.documentElement.lang = lang;
   document.querySelectorAll("[data-i18n]").forEach((n) => { n.textContent = t(n.dataset.i18n); });
   document.querySelectorAll("[data-i18n-placeholder]").forEach((n) => { n.placeholder = t(n.dataset.i18nPlaceholder); });
+  document.querySelectorAll("[data-i18n-aria-label]").forEach((n) => { n.setAttribute("aria-label", t(n.dataset.i18nAriaLabel)); });
 }
 
 const state = { years: [], year: null, flags: {}, areas: [], area: "", flag: "", filter: "", sort: { key: "score", dir: 1 } };
@@ -792,16 +805,16 @@ function initSearch() {
       try { r = await api(`/api/search?q=${encodeURIComponent(q)}`); } catch { close(); return; }
       const items = [];
       if (r.municipalities.length) {
-        items.push(el("h3", {}, "Municipalities"),
+        items.push(el("h3", {}, t("search.munis")),
           ...r.municipalities.map((m) => el("a", { href: `#/m/${m.uid}`, onclick: close }, muniName(m.name))));
       }
       if (r.suppliers.length) {
-        items.push(el("h3", {}, "Suppliers"),
+        items.push(el("h3", {}, t("search.suppliers")),
           ...r.suppliers.map((s) => el("a", { href: `#/s/${s.afm}`, onclick: close }, s.name || s.afm,
-            el("span", { class: "sub" }, `${s.afm}, ${eurShort(s.paid)} from ${s.municipalities} `,
-              s.municipalities === 1 ? "municipality" : "municipalities"))));
+            el("span", { class: "sub" }, t(s.municipalities === 1 ? "search.sub.one" : "search.sub.many",
+              { afm: s.afm, amount: eurShort(s.paid), n: s.municipalities })))));
       }
-      box.replaceChildren(...(items.length ? items : [el("div", { class: "none" }, "No matches")]));
+      box.replaceChildren(...(items.length ? items : [el("div", { class: "none" }, t("search.none"))]));
       box.hidden = false;
     }, 200);
   });
