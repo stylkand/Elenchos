@@ -119,6 +119,22 @@ def history(db, uid: str) -> list[dict]:
     )
 
 
+def top_suppliers(db, year: int, limit: int = 50) -> list[dict]:
+    """Largest suppliers across all loaded municipalities for a year."""
+    return db.all(
+        """
+        SELECT payee_afm AS afm, max(payee_name) AS name, sum(paid) AS paid, sum(payments)::int AS payments,
+               count(DISTINCT org_uid)::int AS municipalities
+        FROM supplier_year
+        WHERE year = %(year)s AND payee_afm <> ''
+        GROUP BY payee_afm
+        ORDER BY sum(paid) DESC
+        LIMIT %(limit)s
+        """,
+        {"year": year, "limit": limit},
+    )
+
+
 def supplier(db, afm: str, year: int) -> dict | None:
     rows = db.all(
         """
