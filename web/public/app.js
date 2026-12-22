@@ -41,6 +41,13 @@ const STRINGS = {
     "rank.filter": "Filter by name",
     "rank.hint": "Lowest scores first. Select a column heading to sort, or a row for details.",
     "rank.csv": "Download CSV",
+    "trend.title": "Health score over the years",
+    "trend.note": "Each bar is one year's score out of 100.",
+    "aw.title": "Contract awards",
+    "aw.summary": "{n} awards worth {amount} in {year}. ",
+    "aw.top": "The largest contractor received {share} of the awarded amount.",
+    "aw.count.one": "1 award",
+    "aw.count.many": "{n} awards",
     "loading": "Loading…",
     "score.title": "Health score {n} of 100",
     "err.nodata": "No data yet",
@@ -138,6 +145,13 @@ const STRINGS = {
     "rank.filter": "Φίλτρο ονόματος",
     "rank.hint": "Χαμηλότερος δείκτης πρώτα. Επιλέξτε επικεφαλίδα στήλης για ταξινόμηση ή γραμμή για λεπτομέρειες.",
     "rank.csv": "Λήψη CSV",
+    "trend.title": "Ο δείκτης υγείας ανά έτος",
+    "trend.note": "Κάθε στήλη είναι ο δείκτης ενός έτους, στα 100.",
+    "aw.title": "Αναθέσεις συμβάσεων",
+    "aw.summary": "{n} αναθέσεις αξίας {amount} το {year}. ",
+    "aw.top": "Ο μεγαλύτερος ανάδοχος έλαβε το {share} του ποσού των αναθέσεων.",
+    "aw.count.one": "1 ανάθεση",
+    "aw.count.many": "{n} αναθέσεις",
     "loading": "Φόρτωση…",
     "score.title": "Δείκτης υγείας {n} στα 100",
     "err.nodata": "Δεν υπάρχουν ακόμη δεδομένα",
@@ -598,8 +612,8 @@ async function fillTrend(slot, uid) {
   try { data = await api(`/api/municipalities/${encodeURIComponent(uid)}/history`); } catch { return; }
   if (!data.years || data.years.length < 2) return;
   slot.replaceChildren(el("section", { class: "panel chart" },
-    el("h2", {}, "Health score over the years"),
-    el("p", { class: "note" }, "Each bar is one year's score out of 100."),
+    el("h2", {}, t("trend.title")),
+    el("p", { class: "note" }, t("trend.note")),
     scoreTrend(data.years)));
 }
 
@@ -684,14 +698,14 @@ function awardsPanel(m) {
   if (!m.awards) return null;
   const rows = (m.top_contractors || []).map((c) => el("tr", {},
     el("td", {}, el("a", { href: `#/s/${c.afm}` }, c.name || c.afm), el("div", { class: "muted" }, c.afm)),
-    el("td", { class: "num" }, `${int.format(c.awards)} ${c.awards === 1 ? "award" : "awards"}`),
+    el("td", { class: "num" }, t(c.awards === 1 ? "aw.count.one" : "aw.count.many", { n: int.format(c.awards) })),
     el("td", { class: "num" }, eurShort(c.awarded)),
     el("td", { class: "num" }, shareCell(c.share))));
   return el("section", { class: "panel" },
-    el("h2", {}, "Contract awards"),
+    el("h2", {}, t("aw.title")),
     el("p", { class: "note" },
-      `${int.format(m.awards)} awards worth ${eur.format(m.awarded)} in ${m.year}. `,
-      `The largest contractor received ${pct(m.award_top1_share)} of the awarded amount.`),
+      t("aw.summary", { n: int.format(m.awards), amount: eur.format(m.awarded), year: m.year }),
+      t("aw.top", { share: pct(m.award_top1_share) })),
     rows.length ? el("table", {}, el("tbody", {}, rows)) : null);
 }
 
