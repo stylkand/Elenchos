@@ -2,6 +2,8 @@
 
 const FLAG_KEYS = ["top_supplier", "concentrated", "december_spike", "opaque_payees"];
 const flagLabel = (f) => (FLAG_KEYS.includes(f) ? t(`flag.${f}`) : f);
+// English descriptions come from the API (/api/meta); other languages from STRINGS.
+const flagDescription = (f) => (lang !== "en" && STRINGS[lang][`flagdesc.${f}`]) || state.flags[f] || "";
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 // ---------------------------------------------------------------- language
@@ -97,6 +99,10 @@ const STRINGS = {
     "col.top": "Μεγαλύτερος",
     "col.december": "Δεκέμβριος",
     "col.flags": "Επισημάνσεις",
+    "flagdesc.top_supplier": "Ένας προμηθευτής έλαβε το 25% ή περισσότερο των πληρωμών",
+    "flagdesc.concentrated": "Οι πληρωμές συγκεντρώνονται σε λίγους προμηθευτές (HHI 0,15 ή μεγαλύτερο)",
+    "flagdesc.december_spike": "Το 20% ή περισσότερο των πληρωμών του έτους έγινε τον Δεκέμβριο",
+    "flagdesc.opaque_payees": "Το 30% ή περισσότερο των χρημάτων πήγε σε δικαιούχους χωρίς δημοσιευμένο ΑΦΜ",
     "m.crumb": "Όλοι οι δήμοι, {year}",
     "m.download": "Λήψη όλων των {n} πληρωμών (CSV)",
     "m.scoreLabel": "Δείκτης υγείας στα 100, {year}",
@@ -463,7 +469,7 @@ async function renderMunicipality(uid) {
   setTitle(`${muniName(m.name)}, ${m.year}`);
   const trendSlot = el("div");
   const flags = m.flags.length
-    ? m.flags.map((f) => el("li", {}, el("strong", {}, flagLabel(f)), ": ", state.flags[f] || ""))
+    ? m.flags.map((f) => el("li", {}, el("strong", {}, flagLabel(f)), ": ", flagDescription(f)))
     : [el("li", { class: "ok" }, t("m.noflags"))];
   view(
     el("a", { class: "crumb", href: "#/" }, t("m.crumb", { year: m.year })),
