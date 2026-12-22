@@ -917,6 +917,8 @@ async function start() {
     }
   } catch { /* route() shows the error state */ }
   window.addEventListener("hashchange", () => route().then(focusView));
+  // The skip link would otherwise change the address to #view, which the router reads as the ranking.
+  $(".skip").addEventListener("click", (e) => { e.preventDefault(); focusView(); $("#view").scrollIntoView(); });
   route();
 }
 
