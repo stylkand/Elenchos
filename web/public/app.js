@@ -328,7 +328,31 @@ async function renderMunicipality(uid) {
   );
   const awards = awardsPanel(m);
   if (awards) $("#view").append(awards);
+  const peers = peersPanel(m);
+  if (peers) $("#view").append(peers);
   fillTrend(trendSlot, uid);
+}
+
+const SIZE_LABEL = { small: "smaller spenders", medium: "mid-sized spenders", large: "larger spenders" };
+
+function peersPanel(m) {
+  if (!m.peers || !m.peers.length) return null;
+  const row = (p, self) => el("tr", { class: self ? "self" : null },
+    el("td", {}, self ? el("strong", {}, muniName(p.name)) : el("a", { href: `#/m/${p.uid}` }, muniName(p.name))),
+    el("td", {}, scoreBadge(p.score)),
+    el("td", { class: "num" }, eurShort(p.total_paid)),
+    el("td", { class: "num hide-sm" }, pct(p.top1_share)),
+    el("td", { class: "num hide-sm" }, pct(p.december_share)));
+  const all = [...m.peers, { ...m, self: true }].sort((a, b) => a.total_paid - b.total_paid);
+  return el("section", { class: "panel" },
+    el("h2", {}, "Compared with similar municipalities"),
+    el("p", { class: "note" },
+      m.size_band ? `${muniName(m.name)} is among Attica's ${SIZE_LABEL[m.size_band]}. ` : "",
+      "These are the municipalities whose total payments were closest this year."),
+    el("table", {},
+      el("thead", {}, el("tr", {}, el("th", {}, "Municipality"), el("th", {}, "Score"), el("th", { class: "num" }, "Paid"),
+        el("th", { class: "num hide-sm" }, "Top supplier"), el("th", { class: "num hide-sm" }, "December"))),
+      el("tbody", {}, all.map((p) => row(p, p.self)))));
 }
 
 function awardsPanel(m) {

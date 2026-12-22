@@ -83,6 +83,7 @@ th { font-size: 13px; font-weight: 600; color: var(--ink-soft); text-align: left
 th.num { text-align: right; }
 tbody tr:last-child td { border-bottom: 0; }
 tbody tr.link { cursor: pointer; }
+tbody tr.self { background: #f3f6f9; }
 tbody tr.link:hover { background: #f8fafb; }
 td a { text-decoration: none; font-weight: 500; }
 td a:hover { text-decoration: underline; }
