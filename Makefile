@@ -1,4 +1,4 @@
-.PHONY: up probe ingest rescore map down reset logs smoke test psql
+.PHONY: up probe ingest rescore map down reset logs smoke test psql help
 
 up:            ## build and start db, api, web
 	docker compose up -d --build
@@ -21,15 +21,18 @@ down:          ## stop containers (keeps data)
 reset:         ## stop containers and delete the database volume
 	docker compose down -v
 
-logs:
+logs:          ## follow container logs
 	docker compose logs -f --tail=100
 
-smoke:
+smoke:         ## end-to-end check of the running stack
 	./scripts/smoke.sh
 
-psql:
+psql:          ## open a SQL prompt in the database
 	docker compose exec db psql -U elenchos -d elenchos
 
-test:
+test:          ## unit tests (needs python3 + pytest + starlette + httpx)
 	cd ingest && python3 -m pytest -q
 	cd api && python3 -m pytest -q
+
+help:          ## list commands
+	@awk -F':.*## ' '/^[a-z-]+:.*## /{printf "  make %-9s %s\n", $$1, $$2}' Makefile
