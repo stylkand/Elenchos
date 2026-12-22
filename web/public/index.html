@@ -48,19 +48,19 @@
   </footer>
 
   <dialog id="method" class="method">
-    <h2>How scores work</h2>
-    <p>Every payment a municipality finalises is published on Diavgeia with the supplier's tax id and the amount.
+    <h2 data-i18n="method.title">How scores work</h2>
+    <p data-i18n="method.intro">Every payment a municipality finalises is published on Diavgeia with the supplier's tax id and the amount.
        Elenchos adds them up per municipality and year and measures four things:</p>
     <dl>
-      <dt>Top supplier share</dt><dd>Share of all payments that went to the single largest supplier. Flagged at 25%.</dd>
-      <dt>Concentration (HHI)</dt><dd>How spread out payments are across suppliers, from 0 (spread) to 1 (one supplier). Flagged at 0.15.</dd>
-      <dt>December share</dt><dd>Share of the year's payments made in December. An even year is about 8%. Flagged at 20%, a sign of year-end rushing.</dd>
-      <dt>Unidentified payees</dt><dd>Share of money paid where no supplier tax id was published. Flagged at 30%.</dd>
+      <dt data-i18n="method.top">Top supplier share</dt><dd data-i18n="method.top.d">Share of all payments that went to the single largest supplier. Flagged at 25%.</dd>
+      <dt data-i18n="method.hhi">Concentration (HHI)</dt><dd data-i18n="method.hhi.d">How spread out payments are across suppliers, from 0 (spread) to 1 (one supplier). Flagged at 0.15.</dd>
+      <dt data-i18n="method.dec">December share</dt><dd data-i18n="method.dec.d">Share of the year's payments made in December. An even year is about 8%. Flagged at 20%, a sign of year-end rushing.</dd>
+      <dt data-i18n="method.unknown">Unidentified payees</dt><dd data-i18n="method.unknown.d">Share of money paid where no supplier tax id was published. Flagged at 30%.</dd>
     </dl>
-    <p>The health score starts at 100 and loses up to 35 points for the top supplier share, 25 for concentration,
+    <p data-i18n="method.score">The health score starts at 100 and loses up to 35 points for the top supplier share, 25 for concentration,
        25 for the December share and 15 for unidentified payees. Large utilities, social payments and loan repayments
        can push the numbers up for legitimate reasons, so a flag is a prompt to look, not a conclusion.</p>
-    <form method="dialog"><button class="button">Close</button></form>
+    <form method="dialog"><button class="button" data-i18n="method.close">Close</button></form>
   </dialog>
 
   <script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
