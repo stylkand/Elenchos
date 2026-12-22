@@ -32,6 +32,7 @@ services:
       DECISION_TYPES: ${DECISION_TYPES:-Β.2.2,Δ.1}
       DIAVGEIA_URL: ${DIAVGEIA_URL:-https://diavgeia.gov.gr/opendata}
       REQUEST_DELAY: ${REQUEST_DELAY:-0.3}
+      REQUEST_RETRIES: ${REQUEST_RETRIES:-5}
       OVERPASS_URL: ${OVERPASS_URL:-https://overpass-api.de/api/interpreter}
     depends_on:
       db:

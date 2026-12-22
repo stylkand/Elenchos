@@ -91,6 +91,7 @@ class Settings:
     diavgeia_url: str
     delay: float
     overpass_url: str
+    retries: int = 5
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -102,4 +103,5 @@ class Settings:
             diavgeia_url=os.environ.get("DIAVGEIA_URL", "https://diavgeia.gov.gr/opendata").rstrip("/"),
             delay=parse_delay(os.environ.get("REQUEST_DELAY", "0.3")),
             overpass_url=os.environ.get("OVERPASS_URL", "https://overpass-api.de/api/interpreter"),
+            retries=max(1, min(int(os.environ.get("REQUEST_RETRIES", "5")), 10)),
         )

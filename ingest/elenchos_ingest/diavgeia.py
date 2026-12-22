@@ -110,20 +110,26 @@ def month_windows(year: int, start: dt.date, end: dt.date):
 
 
 class Client:
-    def __init__(self, base_url: str, delay: float = 0.3, opener=urllib.request.urlopen):
+    def __init__(self, base_url: str, delay: float = 0.3, opener=urllib.request.urlopen, attempts: int = 5,
+                 first_wait: float = 5.0, sleep=None):
         self.base = base_url.rstrip("/")
         self.delay = delay
+        self.attempts = attempts
+        self.first_wait = first_wait
+        # Looked up at call time so tests that patch time.sleep keep working.
+        self._sleep = sleep or (lambda s: time.sleep(s))
         self._open = opener
         self.requests = 0
 
-    def get_json(self, path: str, params: dict | None = None, attempts: int = 5) -> dict:
+    def get_json(self, path: str, params: dict | None = None, attempts: int | None = None) -> dict:
+        attempts = attempts or self.attempts
         url = f"{self.base}/{path.lstrip('/')}"
         if params:
             url += "?" + urllib.parse.urlencode(params)
-        wait = 5.0
+        wait = self.first_wait
         for i in range(1, attempts + 1):
             if self.requests and self.delay:
-                time.sleep(self.delay)
+                self._sleep(self.delay)
             self.requests += 1
             req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
             try:
@@ -136,7 +142,7 @@ class Client:
                 if i == attempts:
                     raise RuntimeError(f"Diavgeia unreachable ({e}) for {url}") from None
             print(f"    Diavgeia busy, retry {i}/{attempts - 1} in {wait:.0f}s", flush=True)
-            time.sleep(wait)
+            self._sleep(wait)
             wait *= 2
         raise RuntimeError("unreachable")
 
