@@ -193,3 +193,19 @@ def test_wrong_method_returns_json_405():
     r = client().post("/api/municipalities")
     assert r.status_code == 405
     assert "error" in r.json()
+
+
+def test_areas_endpoint(monkeypatch):
+    rows = [{"area": "West Attica", "municipalities": 12, "median_score": 48, "min_score": 15,
+             "total_paid": 1.2e8, "flagged": 7}]
+    seen = {}
+    monkeypatch.setattr(queries, "areas", lambda db, y: seen.setdefault("year", y) and rows)
+    r = client().get("/api/areas?year=2024")
+    assert r.status_code == 200
+    assert r.json() == {"year": 2024, "areas": rows}
+    assert seen["year"] == 2024
+    assert r.headers["cache-control"] == "public, max-age=60"
+
+
+def test_areas_rejects_bad_year():
+    assert client().get("/api/areas?year=19").status_code == 400
