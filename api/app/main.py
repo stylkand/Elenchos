@@ -8,6 +8,7 @@ import re
 from contextlib import asynccontextmanager
 
 from starlette.applications import Starlette
+from starlette.exceptions import HTTPException
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
@@ -131,7 +132,11 @@ def create_app(db) -> Starlette:
         if hasattr(db, "close"):
             db.close()
 
-    return Starlette(lifespan=lifespan, routes=[
+    async def not_found(request, exc):
+        # Keep API errors in the same JSON shape as the rest of the API.
+        return error(exc.status_code, "not found" if exc.status_code == 404 else (exc.detail or "error"))
+
+    return Starlette(lifespan=lifespan, exception_handlers={HTTPException: not_found}, routes=[
         Route("/api/health", health),
         Route("/api/meta", meta),
         Route("/api/municipalities", guard(ranking)),
