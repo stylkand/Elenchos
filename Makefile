@@ -1,4 +1,4 @@
-.PHONY: up probe ingest rescore map down reset logs smoke test psql help backup status
+.PHONY: up probe ingest rescore map down reset logs smoke test psql help backup status weekly
 
 up:            ## build and start db, api, web
 	docker compose up -d --build
@@ -33,6 +33,9 @@ psql:          ## open a SQL prompt in the database
 test:          ## unit tests (needs python3 + pytest + starlette + httpx)
 	cd ingest && python3 -m pytest -q
 	cd api && python3 -m pytest -q
+
+weekly:        ## fetch new decisions, rescore and back up (for a scheduled job)
+	./scripts/weekly.sh
 
 status:        ## show download progress and the last ingest runs
 	./scripts/status.sh
