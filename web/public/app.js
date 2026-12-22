@@ -79,7 +79,11 @@ function shareCell(v) {
 
 function diavgeiaUrl(ada) { return `https://diavgeia.gov.gr/decision/view/${encodeURIComponent(ada)}`; }
 
-function view(...nodes) { $("#view").replaceChildren(...nodes); window.scrollTo(0, 0); }
+function view(...nodes) {
+  // Optional sections are passed as null/false; drop them instead of printing "null".
+  $("#view").replaceChildren(...nodes.filter((n) => n !== null && n !== undefined && n !== false));
+  window.scrollTo(0, 0);
+}
 
 function setTitle(text) { document.title = text ? `${text} | Elenchos` : "Elenchos"; }
 
