@@ -398,6 +398,23 @@ async function renderSupplier(afm) {
   );
 }
 
+async function renderSuppliers() {
+  const data = await api("/api/suppliers");
+  setTitle(`Largest suppliers, ${data.year}`);
+  view(
+    el("h1", {}, `Largest suppliers, ${data.year}`),
+    el("p", { class: "lede" }, "Suppliers paid the most across all loaded municipalities. ",
+      "Utilities and large service contracts usually top this list."),
+    el("table", {},
+      el("thead", {}, el("tr", {}, el("th", {}, "Supplier"), el("th", { class: "num" }, "Paid"),
+        el("th", { class: "num hide-sm" }, "Payments"), el("th", { class: "num" }, "Municipalities"))),
+      el("tbody", {}, data.suppliers.map((s) => el("tr", { class: "link", onclick: () => { location.hash = `#/s/${s.afm}`; } },
+        el("td", {}, el("a", { href: `#/s/${s.afm}` }, s.name || s.afm), el("div", { class: "muted" }, s.afm)),
+        el("td", { class: "num" }, eurShort(s.paid)),
+        el("td", { class: "num hide-sm" }, int.format(s.payments)),
+        el("td", { class: "num" }, int.format(s.municipalities)))))));
+}
+
 // ---------------------------------------------------------------- search
 
 function initSearch() {
@@ -438,6 +455,7 @@ async function route() {
   try {
     if (kind === "m" && id) await renderMunicipality(decodeURIComponent(id));
     else if (kind === "s" && id) await renderSupplier(decodeURIComponent(id));
+    else if (kind === "suppliers") await renderSuppliers();
     else await renderRanking();
   } catch (err) {
     showError(err);
