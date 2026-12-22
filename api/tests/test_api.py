@@ -146,3 +146,10 @@ def test_ranking_passes_prev_score_through(monkeypatch):
     monkeypatch.setattr(queries, "ranking", lambda db, y: [{**ROW, "prev_score": 30}])
     row = client().get("/api/municipalities").json()["municipalities"][0]
     assert row["prev_score"] == 30 and row["score"] == 21
+
+
+def test_detail_includes_peers_and_size_band(monkeypatch):
+    detail = {**ROW, "size_band": "medium", "peers": [{"uid": "B", "name": "ΔΗΜΟΣ Β", "score": 90}]}
+    monkeypatch.setattr(queries, "municipality", lambda db, uid, y: detail)
+    body = client().get("/api/municipalities/A").json()
+    assert body["size_band"] == "medium" and body["peers"][0]["uid"] == "B"
