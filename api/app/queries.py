@@ -11,7 +11,7 @@ FLAGS = {
 SCORE_COLUMNS = """
   s.org_uid AS uid, s.municipality AS name, s.area, s.year, s.total_paid, s.payments, s.suppliers,
   s.top1_share, s.top5_share, s.hhi, s.december_share, s.unknown_payee_share, s.months_with_data,
-  s.awards, s.awarded, s.award_top1_share, s.flags, s.score
+  s.awards, s.awarded, s.award_top1_share, s.size_band, s.flags, s.score
 """
 
 
@@ -92,6 +92,16 @@ def municipality(db, uid: str, year: int) -> dict | None:
         ORDER BY awarded DESC LIMIT 10
         """,
         {"uid": uid, "year": year, "total": row["awarded"]},
+    )
+    row["peers"] = db.all(
+        """
+        SELECT org_uid AS uid, municipality AS name, score, total_paid, top1_share, december_share, flags
+        FROM municipality_score
+        WHERE year = %(year)s AND org_uid <> %(uid)s
+        ORDER BY abs(total_paid - %(total)s::numeric), municipality
+        LIMIT 5
+        """,
+        {"uid": uid, "year": year, "total": row["total_paid"]},
     )
     row["years"] = [r["year"] for r in db.all(
         "SELECT year FROM municipality_score WHERE org_uid = %(uid)s ORDER BY year DESC", {"uid": uid})]
