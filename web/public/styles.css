@@ -147,6 +147,7 @@ td a:hover { text-decoration: underline; }
   font: inherit; font-size: 14px; font-weight: 500; padding: 8px 14px; border-radius: 4px;
   border: 1px solid var(--ink); background: var(--panel); color: var(--ink); cursor: pointer; text-decoration: none; display: inline-block;
 }
+.button.download { margin: 0 0 18px; }
 .button:hover { background: var(--ink); color: #fff; }
 .filter input { font: inherit; padding: 7px 10px; border: 1px solid var(--rule); border-radius: 4px; background: var(--panel); width: 220px; }
 .toolbar { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 14px; flex-wrap: wrap; }

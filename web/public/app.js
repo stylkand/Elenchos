@@ -327,6 +327,8 @@ async function renderMunicipality(uid) {
     el("a", { class: "crumb", href: "#/" }, `All municipalities, ${m.year}`),
     el("h1", {}, m.name),
     m.area ? el("p", { class: "lede" }, m.area) : null,
+    el("a", { class: "button download", href: `/api/municipalities/${encodeURIComponent(m.uid)}/payments.csv?year=${m.year}`,
+      download: true }, `Download all ${int.format(m.payments)} payments (CSV)`),
     el("div", { class: "summary" },
       el("div", { class: "bigscore" },
         el("div", { class: `value ${scoreClass(m.score)}` }, String(m.score)),
