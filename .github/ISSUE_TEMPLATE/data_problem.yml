@@ -1,0 +1,27 @@
+name: Data problem
+description: A municipality is missing, a total looks wrong, or a shape is not on the map
+labels: [data]
+body:
+  - type: input
+    id: municipality
+    attributes:
+      label: Municipality
+      placeholder: ΔΗΜΟΣ ...
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of problem
+      options:
+        - Not matched (missing from the ranking)
+        - No shape on the map
+        - Total paid looks too low or too high
+        - A flag looks wrong
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: For totals, an example Diavgeia decision (ΑΔΑ) helps a lot.

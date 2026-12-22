@@ -1,0 +1,21 @@
+name: Bug report
+description: Something in the dashboard, API or ingest doesn't work
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what you got.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Command output or error
+      description: Paste the relevant part of `make ingest`, `make smoke` or the browser console.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Commit or date of your copy
