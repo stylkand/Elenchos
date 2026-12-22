@@ -170,3 +170,14 @@ def test_supplier_with_only_awards_is_found(monkeypatch):
     monkeypatch.setattr(queries, "supplier", lambda db, afm, y: body)
     r = client().get("/api/suppliers/333333333")
     assert r.status_code == 200 and r.json()["total_awarded"] == 25000.0
+
+
+def test_payments_csv(monkeypatch):
+    rows = [{"date": "2025-01-10", "ada": "ΨΩ1", "afm": "111111111", "supplier": "Α", "amount": 10.5, "subject": "x"}]
+    monkeypatch.setattr(queries, "payments", lambda db, uid, y: rows if uid == "A" else [])
+    c = client()
+    r = c.get("/api/municipalities/A/payments.csv?year=2025")
+    assert r.status_code == 200 and 'filename="payments-A-2025.csv"' in r.headers["content-disposition"]
+    assert r.content.decode("utf-8").startswith("\ufeffdate,ada,afm,supplier,amount,subject")
+    assert c.get("/api/municipalities/ZZ/payments.csv").status_code == 404
+    assert c.get("/api/municipalities/bad%20id/payments.csv").status_code == 400
