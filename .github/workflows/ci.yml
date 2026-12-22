@@ -35,3 +35,32 @@ jobs:
         run: node --check web/public/app.js
       - name: Check shell scripts
         run: bash -n scripts/*.sh
+
+  sql:
+    name: Scoring SQL on PostgreSQL
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Schema (twice, to prove it is idempotent)
+        run: |
+          psql -v ON_ERROR_STOP=1 -q -f ingest/sql/schema.sql
+          psql -v ON_ERROR_STOP=1 -q -f ingest/sql/schema.sql
+      - name: Seed synthetic data and score
+        run: |
+          psql -v ON_ERROR_STOP=1 -q -f ingest/tests/sql/seed.sql
+          psql -v ON_ERROR_STOP=1 -q -f ingest/sql/scores.sql
+      - name: Check results
+        run: psql -v ON_ERROR_STOP=1 -f ingest/tests/sql/assert.sql
