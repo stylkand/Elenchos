@@ -65,6 +65,14 @@ function scoreBadge(s) {
     String(s), el("span", { class: "meter" }, el("span", { style: `width:${s}%` })));
 }
 
+function changeBadge(score, prev) {
+  if (prev === null || prev === undefined) return null;
+  const d = score - prev;
+  if (d === 0) return el("span", { class: "delta flat", title: `Same as last year (${prev})` }, "=");
+  return el("span", { class: `delta ${d > 0 ? "up" : "down"}`, title: `Last year: ${prev}` },
+    `${d > 0 ? "▲" : "▼"} ${Math.abs(d)}`);
+}
+
 function shareCell(v) {
   return el("span", { class: "share" }, pct(v), el("span", { class: "bar" }, el("span", { style: `width:${Math.min(100, 100 * v)}%` })));
 }
@@ -121,7 +129,7 @@ async function renderRanking() {
       el("tbody", {}, rows.map((r) => el("tr", { class: "link", onclick: () => { location.hash = `#/m/${r.uid}`; } },
         el("td", {}, el("a", { href: `#/m/${r.uid}` }, muniName(r.name))),
         hasAreas ? el("td", { class: "muted hide-sm" }, r.area || "") : null,
-        el("td", {}, scoreBadge(r.score)),
+        el("td", {}, scoreBadge(r.score), changeBadge(r.score, r.prev_score)),
         el("td", { class: "num" }, eurShort(r.total_paid)),
         el("td", { class: "num hide-sm" }, int.format(r.suppliers)),
         el("td", { class: "num" }, shareCell(r.top1_share)),
