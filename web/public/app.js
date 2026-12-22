@@ -22,6 +22,16 @@ const STRINGS = {
     "foot.flags": "Flags are patterns worth a closer look, not findings of wrongdoing.",
     "foot.method": "How scores work",
   },
+  el: {
+    "skip": "Μετάβαση στο περιεχόμενο",
+    "tagline": "Παρακολούθηση οικονομικής υγείας των δήμων της Αττικής",
+    "nav.municipalities": "Δήμοι",
+    "nav.suppliers": "Προμηθευτές",
+    "search.placeholder": "Δήμος, προμηθευτής ή ΑΦΜ",
+    "foot.data": "Πηγή: δημόσιες αποφάσεις στη",
+    "foot.flags": "Οι επισημάνσεις δείχνουν μοτίβα που αξίζει να εξεταστούν, όχι ευρήματα παρατυπίας.",
+    "foot.method": "Πώς υπολογίζεται ο δείκτης",
+  },
 };
 
 function storedLang() {
