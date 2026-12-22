@@ -510,6 +510,8 @@ async function route() {
   const section = kind === "suppliers" || kind === "s" ? "#/suppliers" : "#/";
   document.querySelectorAll(".nav a").forEach((a) =>
     a.setAttribute("aria-current", a.getAttribute("href") === section ? "page" : "false"));
+  // Only show a loading message if the page takes noticeably long, to avoid flicker.
+  const slow = setTimeout(() => view(el("p", { class: "loading", role: "status" }, "Loading…")), 300);
   try {
     if (kind === "m" && id) await renderMunicipality(decodeURIComponent(id));
     else if (kind === "s" && id) await renderSupplier(decodeURIComponent(id));
@@ -517,6 +519,8 @@ async function route() {
     else await renderRanking();
   } catch (err) {
     showError(err);
+  } finally {
+    clearTimeout(slow);
   }
 }
 
