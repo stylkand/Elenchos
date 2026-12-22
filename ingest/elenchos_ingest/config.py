@@ -71,6 +71,17 @@ def parse_types(value: str) -> list[str]:
     return list(dict.fromkeys(fixed))
 
 
+def parse_delay(value: str) -> float:
+    """Seconds between Diavgeia requests. Below 0.1 risks being throttled; above 10 makes a run take days."""
+    try:
+        delay = float(value)
+    except ValueError:
+        raise ValueError(f"REQUEST_DELAY must be a number of seconds, got {value!r}") from None
+    if not 0 <= delay <= 10:
+        raise ValueError(f"REQUEST_DELAY must be between 0 and 10 seconds, got {delay}")
+    return max(delay, 0.1) if delay else 0.0
+
+
 @dataclass(frozen=True)
 class Settings:
     database_url: str
@@ -89,6 +100,6 @@ class Settings:
             years=parse_years(os.environ.get("YEARS", str(dt.date.today().year - 1))),
             types=parse_types(os.environ.get("DECISION_TYPES", "Β.2.2,Δ.1")),
             diavgeia_url=os.environ.get("DIAVGEIA_URL", "https://diavgeia.gov.gr/opendata").rstrip("/"),
-            delay=float(os.environ.get("REQUEST_DELAY", "0.3")),
+            delay=parse_delay(os.environ.get("REQUEST_DELAY", "0.3")),
             overpass_url=os.environ.get("OVERPASS_URL", "https://overpass-api.de/api/interpreter"),
         )
