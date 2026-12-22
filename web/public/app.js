@@ -125,7 +125,12 @@ async function renderRanking() {
   setTitle(`${state.area || (hasAreas ? "Attica" : "Municipal finances")}, ${data.year}`);
   const areaChip = (value, label) => el("button", {
     type: "button", class: "chip", "aria-pressed": String(state.area === value),
-    onclick: () => { state.area = value; renderRanking(); },
+    onclick: () => {
+      state.area = value;
+      // Keep the choice in the address so the view can be bookmarked or shared.
+      history.replaceState(null, "", value ? `#/?area=${encodeURIComponent(value)}` : "#/");
+      renderRanking();
+    },
   }, label);
   view(
     el("h1", {}, `${state.area || (hasAreas ? "Attica" : "Municipal finances")}, ${data.year}`),
@@ -495,7 +500,10 @@ function initSearch() {
 
 async function route() {
   $("#search-results").hidden = true;
-  const [, kind, id] = (location.hash || "#/").split("/");
+  const [path, query = ""] = (location.hash || "#/").split("?");
+  const [, kind, id] = path.split("/");
+  const area = new URLSearchParams(query).get("area");
+  if (!kind) state.area = area || "";
   const section = kind === "suppliers" || kind === "s" ? "#/suppliers" : "#/";
   document.querySelectorAll(".nav a").forEach((a) =>
     a.setAttribute("aria-current", a.getAttribute("href") === section ? "page" : "false"));
