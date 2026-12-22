@@ -452,6 +452,9 @@ function initSearch() {
 async function route() {
   $("#search-results").hidden = true;
   const [, kind, id] = (location.hash || "#/").split("/");
+  const section = kind === "suppliers" || kind === "s" ? "#/suppliers" : "#/";
+  document.querySelectorAll(".nav a").forEach((a) =>
+    a.setAttribute("aria-current", a.getAttribute("href") === section ? "page" : "false"));
   try {
     if (kind === "m" && id) await renderMunicipality(decodeURIComponent(id));
     else if (kind === "s" && id) await renderSupplier(decodeURIComponent(id));
