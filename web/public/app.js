@@ -8,7 +8,7 @@ const FLAG_LABELS = {
 };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-const state = { years: [], year: null, flags: {}, areas: [], area: "", sort: { key: "score", dir: 1 } };
+const state = { years: [], year: null, flags: {}, areas: [], area: "", filter: "", sort: { key: "score", dir: 1 } };
 const $ = (s) => document.querySelector(s);
 const eur = new Intl.NumberFormat("en-GB", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 const eurShort = (v) => v >= 1e6 ? `€${(v / 1e6).toFixed(1)}m` : v >= 1e3 ? `€${Math.round(v / 1e3)}k` : eur.format(v);
@@ -58,6 +58,11 @@ function muniName(label) {
   return (label || "").replace(/^(ΔΗΜΟΣ|Δήμος|Δημος)\s+/u, "");
 }
 
+// Lower-case and strip accents so "αλιμου" matches "ΑΛΙΜΟΥ" and "Αλίμου".
+function fold(s) {
+  return (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/ς/g, "σ");
+}
+
 function scoreClass(s) { return s >= 70 ? "s-good" : s >= 40 ? "s-warn" : "s-bad"; }
 
 function scoreBadge(s) {
@@ -102,7 +107,8 @@ function showError(err) {
 async function renderRanking() {
   const data = await api("/api/municipalities");
   const all = data.municipalities;
-  const filtered = state.area ? all.filter((r) => r.area === state.area) : all;
+  const needle = fold(state.filter);
+  const filtered = all.filter((r) => (!state.area || r.area === state.area) && (!needle || fold(r.name).includes(needle)));
   const { key, dir } = state.sort;
   const rows = [...filtered].sort((a, b) => {
     const x = a[key], y = b[key];
@@ -133,6 +139,14 @@ async function renderRanking() {
       areaChip("", "All"), ...state.areas.map((a) => areaChip(a, a))) : null,
     mapPanel(),
     el("div", { class: "toolbar" },
+      el("label", { class: "filter" }, el("span", { class: "sr-only" }, "Filter municipalities by name"),
+        el("input", { type: "search", placeholder: "Filter by name", value: state.filter, oninput: (e) => {
+          state.filter = e.target.value;
+          clearTimeout(state.filterTimer);
+          state.filterTimer = setTimeout(() => { renderRanking().then(() => {
+            const i = document.querySelector(".filter input"); i.focus(); i.setSelectionRange(i.value.length, i.value.length);
+          }); }, 150);
+        } })),
       el("span", { class: "muted" }, "Lowest scores first. Select a column heading to sort, or a row for details."),
       el("a", { class: "button", href: `/api/export.csv?year=${data.year}`, download: true }, "Download CSV")),
     el("table", {},
