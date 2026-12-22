@@ -1,5 +1,8 @@
 # Elenchos
 
+[![CI](https://github.com/stylkand/elenchos/actions/workflows/ci.yml/badge.svg)](https://github.com/stylkand/elenchos/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 **Financial health monitor for the municipalities of Attica.**
 
 *Elenchos* (έλεγχος) is Greek for "audit". It reads every payment a municipality publishes on
@@ -124,6 +127,14 @@ work as before. Borders and basemap © OpenStreetMap contributors (ODbL); basema
 
 Decisions are public under Greek law 3861/2010 (Diavgeia). Supplier names and tax ids appear because the
 law requires them to be published for public payments. Elenchos only aggregates what is already public.
+
+## Documentation
+
+- [Methodology](docs/methodology.md): indicators, flags and the score formula, with a worked example
+- [Data sources](docs/data-sources.md): where the data comes from and its licences
+- [API](docs/api.md): every endpoint with example responses
+- [Architecture](docs/architecture.md): services, tables and design choices
+- [Contributing](CONTRIBUTING.md)
 
 ## Project layout
 
