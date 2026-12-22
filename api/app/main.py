@@ -81,6 +81,21 @@ def create_app(db) -> Starlette:
     def suppliers(request, year):
         return JSONResponse({"year": year, "suppliers": queries.top_suppliers(db, year)}, headers=SHORT_CACHE)
 
+    def payments_csv(request, year):
+        uid = request.path_params["uid"]
+        if not UID_RE.match(uid):
+            return error(400, "bad municipality id")
+        rows = queries.payments(db, uid, year)
+        if not rows:
+            return error(404, "no payments for this municipality and year")
+        buf = io.StringIO()
+        buf.write("\ufeff")
+        w = csv.DictWriter(buf, fieldnames=["date", "ada", "afm", "supplier", "amount", "subject"])
+        w.writeheader()
+        w.writerows(rows)
+        return Response(buf.getvalue(), media_type="text/csv; charset=utf-8",
+                        headers={"Content-Disposition": f'attachment; filename="payments-{uid}-{year}.csv"'})
+
     def supplier(request, year):
         afm = request.path_params["afm"]
         if not AFM_RE.match(afm):
@@ -122,6 +137,7 @@ def create_app(db) -> Starlette:
         Route("/api/municipalities", guard(ranking)),
         Route("/api/municipalities/{uid}", guard(municipality)),
         Route("/api/municipalities/{uid}/history", guard(history)),
+        Route("/api/municipalities/{uid}/payments.csv", guard(payments_csv)),
         Route("/api/suppliers", guard(suppliers)),
         Route("/api/suppliers/{afm}", guard(supplier)),
         Route("/api/search", guard(search)),

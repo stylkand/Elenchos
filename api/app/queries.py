@@ -135,6 +135,20 @@ def top_suppliers(db, year: int, limit: int = 50) -> list[dict]:
     )
 
 
+def payments(db, uid: str, year: int) -> list[dict]:
+    """Every payment line of a municipality in a year, for export."""
+    return db.all(
+        """
+        SELECT l.issue_date::text AS date, l.ada, l.payee_afm AS afm, l.payee_name AS supplier, l.amount, d.subject
+        FROM money_line l JOIN decision d ON d.ada = l.ada
+        WHERE l.org_uid = %(uid)s AND l.type_id = 'Β.2.2'
+          AND l.issue_date >= make_date(%(year)s, 1, 1) AND l.issue_date < make_date(%(year)s + 1, 1, 1)
+        ORDER BY l.issue_date, l.ada
+        """,
+        {"uid": uid, "year": year},
+    )
+
+
 def supplier(db, afm: str, year: int) -> dict | None:
     rows = db.all(
         """
