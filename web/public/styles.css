@@ -144,6 +144,7 @@ td a:hover { text-decoration: underline; }
   border: 1px solid var(--ink); background: var(--panel); color: var(--ink); cursor: pointer; text-decoration: none; display: inline-block;
 }
 .button:hover { background: var(--ink); color: #fff; }
+.filter input { font: inherit; padding: 7px 10px; border: 1px solid var(--rule); border-radius: 4px; background: var(--panel); width: 220px; }
 .toolbar { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 14px; flex-wrap: wrap; }
 
 .empty { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 32px; text-align: center; }
