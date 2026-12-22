@@ -123,6 +123,16 @@ SELECT b.*,
        )::int AS score
 FROM base b;
 
+-- Size band by total paid, within each year: small / medium / large (thirds).
+ALTER TABLE municipality_score_next ADD COLUMN size_band text;
+UPDATE municipality_score_next m SET size_band = b.band
+FROM (
+  SELECT org_uid, year,
+         (ARRAY['small', 'medium', 'large'])[ntile(3) OVER (PARTITION BY year ORDER BY total_paid)] AS band
+  FROM municipality_score_next
+) b
+WHERE b.org_uid = m.org_uid AND b.year = m.year;
+
 ALTER TABLE municipality_score_next ADD PRIMARY KEY (org_uid, year);
 
 BEGIN;
