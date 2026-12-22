@@ -153,3 +153,11 @@ def test_detail_includes_peers_and_size_band(monkeypatch):
     monkeypatch.setattr(queries, "municipality", lambda db, uid, y: detail)
     body = client().get("/api/municipalities/A").json()
     assert body["size_band"] == "medium" and body["peers"][0]["uid"] == "B"
+
+
+def test_top_suppliers(monkeypatch):
+    rows = [{"afm": "111111111", "name": "Α", "paid": 10.0, "payments": 2, "municipalities": 1}]
+    monkeypatch.setattr(queries, "top_suppliers", lambda db, y, limit=50: rows)
+    r = client().get("/api/suppliers?year=2025")
+    assert r.json() == {"year": 2025, "suppliers": rows}
+    assert r.headers["cache-control"] == "public, max-age=60"
