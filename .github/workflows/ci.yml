@@ -39,6 +39,8 @@ jobs:
         run: node --check web/public/app.js
       - name: Check shell scripts
         run: bash -n scripts/*.sh
+      - name: Check links between docs
+        run: python3 scripts/check_links.py
 
   sql:
     name: Scoring SQL on PostgreSQL
