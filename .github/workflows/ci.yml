@@ -67,3 +67,4 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f ingest/tests/sql/assert.sql
           psql -v ON_ERROR_STOP=1 -f ingest/tests/sql/assert_history.sql
+          psql -v ON_ERROR_STOP=1 -f ingest/tests/sql/assert_awards.sql
