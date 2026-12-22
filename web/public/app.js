@@ -41,6 +41,15 @@ const STRINGS = {
     "rank.filter": "Filter by name",
     "rank.hint": "Lowest scores first. Select a column heading to sort, or a row for details.",
     "rank.csv": "Download CSV",
+    "map.label": "Map of municipalities coloured by health score",
+    "map.good": "Score 70 and above",
+    "map.warn": "40 to 69",
+    "map.bad": "Below 40",
+    "map.none": "No data",
+    "map.hint": "Select a municipality to open it.",
+    "map.failed": "The map library could not load. Check your internet connection.",
+    "map.nodata": "no data",
+    "map.score": "score {n}",
     "col.municipality": "Municipality",
     "col.score": "Health score",
     "col.paid": "Paid",
@@ -115,6 +124,15 @@ const STRINGS = {
     "rank.filter": "Φίλτρο ονόματος",
     "rank.hint": "Χαμηλότερος δείκτης πρώτα. Επιλέξτε επικεφαλίδα στήλης για ταξινόμηση ή γραμμή για λεπτομέρειες.",
     "rank.csv": "Λήψη CSV",
+    "map.label": "Χάρτης δήμων χρωματισμένος με βάση τον δείκτη υγείας",
+    "map.good": "Δείκτης 70 και άνω",
+    "map.warn": "40 έως 69",
+    "map.bad": "Κάτω από 40",
+    "map.none": "Χωρίς δεδομένα",
+    "map.hint": "Επιλέξτε δήμο για να τον ανοίξετε.",
+    "map.failed": "Η βιβλιοθήκη χάρτη δεν φορτώθηκε. Ελέγξτε τη σύνδεσή σας.",
+    "map.nodata": "χωρίς δεδομένα",
+    "map.score": "δείκτης {n}",
     "col.municipality": "Δήμος",
     "col.score": "Δείκτης υγείας",
     "col.paid": "Πληρωμές",
@@ -394,12 +412,15 @@ function mapPanel() {
     mapState.el = el("section", { class: "panel map-panel" },
       el("div", { class: "map", role: "region", "aria-label": "Map of municipalities coloured by health score" }),
       el("div", { class: "map-foot" },
-        el("span", { class: "key" }, el("i", { style: `background:${SCORE_COLORS.good}` }), "Score 70 and above"),
-        el("span", { class: "key" }, el("i", { style: `background:${SCORE_COLORS.warn}` }), "40 to 69"),
-        el("span", { class: "key" }, el("i", { style: `background:${SCORE_COLORS.bad}` }), "Below 40"),
-        el("span", { class: "key" }, el("i", { style: `background:${SCORE_COLORS.none}` }), "No data"),
-        el("span", {}, "Select a municipality to open it.")));
+        el("span", { class: "key" }, el("i", { style: `background:${SCORE_COLORS.good}` }), el("span", { "data-i18n": "map.good" })),
+        el("span", { class: "key" }, el("i", { style: `background:${SCORE_COLORS.warn}` }), el("span", { "data-i18n": "map.warn" })),
+        el("span", { class: "key" }, el("i", { style: `background:${SCORE_COLORS.bad}` }), el("span", { "data-i18n": "map.bad" })),
+        el("span", { class: "key" }, el("i", { style: `background:${SCORE_COLORS.none}` }), el("span", { "data-i18n": "map.none" })),
+        el("span", { "data-i18n": "map.hint" })));
   }
+  // The panel is reused between visits, so refresh its text for the current language.
+  mapState.el.querySelector(".map").setAttribute("aria-label", t("map.label"));
+  mapState.el.querySelectorAll("[data-i18n]").forEach((n) => { n.textContent = t(n.dataset.i18n); });
   return mapState.el;
 }
 
@@ -407,7 +428,7 @@ async function updateMap(year) {
   const panel = mapPanel();
   const box = panel.querySelector(".map");
   if (!window.maplibregl) {
-    box.replaceChildren(el("p", { class: "map-msg" }, "The map library could not load. Check your internet connection."));
+    box.replaceChildren(el("p", { class: "map-msg" }, t("map.failed")));
     return;
   }
   if (mapState.year !== year) {
@@ -446,7 +467,7 @@ async function updateMap(year) {
       m.on("mousemove", "muni-fill", (e) => {
         m.getCanvas().style.cursor = "pointer";
         const p = e.features[0].properties;
-        const score = p.score === null || p.score === undefined || p.score === "null" ? "no data" : `score ${p.score}`;
+        const score = p.score === null || p.score === undefined || p.score === "null" ? t("map.nodata") : t("map.score", { n: p.score });
         mapState.popup.setLngLat(e.lngLat).setDOMContent(
           el("div", {}, el("strong", {}, muniName(p.name)), el("br"), score)).addTo(m);
       });
