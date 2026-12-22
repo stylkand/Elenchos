@@ -20,7 +20,7 @@ def short(obj, limit=1500) -> str:
 
 def main() -> int:
     s = Settings.from_env()
-    c = Client(s.diavgeia_url, s.delay)
+    c = Client(s.diavgeia_url, s.delay, attempts=s.retries)
     print("1. Organisations")
     orgs = c.organizations()
     munis = [o for o in orgs if is_municipality(o)]

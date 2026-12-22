@@ -157,7 +157,7 @@ def main(argv: list[str]) -> int:
         with psycopg.connect(s.database_url, autocommit=True) as conn:
             run_sql_file(conn, "schema.sql")
             log("[1/2] Organisations")
-            targets = select_and_store_targets(conn, Client(s.diavgeia_url, s.delay), s)
+            targets = select_and_store_targets(conn, Client(s.diavgeia_url, s.delay, attempts=s.retries), s)
             log("[2/2] Municipality borders")
             load_boundaries(conn, s, targets)
         log("Done. Reload the dashboard to see the map.")
@@ -170,7 +170,7 @@ def main(argv: list[str]) -> int:
                 "INSERT INTO ingest_run (settings) VALUES (%s) RETURNING id",
                 (Jsonb({"municipalities": s.municipalities, "years": s.years, "types": s.types}),),
             ).fetchone()[0]
-            client = Client(s.diavgeia_url, s.delay)
+            client = Client(s.diavgeia_url, s.delay, attempts=s.retries)
 
             log("[1/4] Organisations")
             targets = select_and_store_targets(conn, client, s)
