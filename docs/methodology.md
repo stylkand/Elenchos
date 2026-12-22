@@ -46,6 +46,16 @@ at a "clearly a problem" level:
 
 Example: a top supplier share of 25% costs 35 × (25 − 10) / 30 = 17.5 points.
 
+## Contract awards
+
+Awards (Diavgeia type **Δ.1**) are aggregated separately from payments: number of awards, total awarded and,
+per contractor, how much and how often. `award_top1_share` is the largest contractor's share of the year's
+awarded amount.
+
+Awards are **not part of the health score** yet. An award is a promise to pay, often spread over years, and
+large framework contracts naturally go to one contractor, so the figure needs context before it is weighted.
+It is shown on the municipality page for that reason.
+
 ## What the score is not
 
 - Not a credit rating, and not an audit finding.
