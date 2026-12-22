@@ -120,3 +120,14 @@ def test_map_empty_when_shapes_table_missing():
                 return [{"ok": False}]
             return super().all(q, p)
     assert queries.map_features(NoShapes(), 2025) == {"type": "FeatureCollection", "features": []}
+
+
+def test_ranking_is_briefly_cacheable(monkeypatch):
+    monkeypatch.setattr(queries, "ranking", lambda db, y: [])
+    r = client().get("/api/municipalities")
+    assert r.headers["cache-control"] == "public, max-age=60"
+
+
+def test_errors_are_not_cached():
+    r = client(FakeDb(ready=False)).get("/api/municipalities")
+    assert "cache-control" not in r.headers

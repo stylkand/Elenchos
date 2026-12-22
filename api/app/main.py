@@ -20,6 +20,10 @@ CSV_COLUMNS = ["name", "area", "year", "score", "total_paid", "payments", "suppl
                "hhi", "december_share", "unknown_payee_share", "awards", "awarded", "flags", "uid"]
 
 
+# Scores only change when `make ingest` runs, so a short browser cache is safe and saves round-trips.
+SHORT_CACHE = {"Cache-Control": "public, max-age=60"}
+
+
 def error(status: int, message: str) -> JSONResponse:
     return JSONResponse({"error": message}, status_code=status)
 
@@ -55,10 +59,10 @@ def create_app(db) -> Starlette:
     def meta(request):
         if not queries.is_ready(db):
             return error(503, "No data yet. Run: make ingest")
-        return JSONResponse(queries.meta(db))
+        return JSONResponse(queries.meta(db), headers=SHORT_CACHE)
 
     def ranking(request, year):
-        return JSONResponse({"year": year, "municipalities": queries.ranking(db, year)})
+        return JSONResponse({"year": year, "municipalities": queries.ranking(db, year)}, headers=SHORT_CACHE)
 
     def municipality(request, year):
         uid = request.path_params["uid"]
