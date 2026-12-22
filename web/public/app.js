@@ -570,8 +570,18 @@ async function route() {
   }
 }
 
+function setLang(next) {
+  lang = next;
+  try { localStorage.setItem("elenchos.lang", lang); } catch { /* private mode: keep for this visit only */ }
+  $("#lang").textContent = lang === "el" ? "EN" : "ΕΛ";
+  applyStaticText();
+  route();
+}
+
 async function start() {
   applyStaticText();
+  $("#lang").textContent = lang === "el" ? "EN" : "ΕΛ";
+  $("#lang").addEventListener("click", () => setLang(lang === "el" ? "en" : "el"));
   $("#method-link").addEventListener("click", (e) => { e.preventDefault(); $("#method").showModal(); });
   initSearch();
   try {
