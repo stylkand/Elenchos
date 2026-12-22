@@ -7,4 +7,6 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY elenchos_ingest ./elenchos_ingest
 COPY sql ./sql
+RUN useradd --system --no-create-home --uid 10001 app
+USER app
 CMD ["python", "-m", "elenchos_ingest.run"]
