@@ -124,7 +124,7 @@ td a:hover { text-decoration: underline; }
 .chart .trend-value { font-weight: 600; fill: var(--ink); }
 .chart text { font-family: "Fira Sans", sans-serif; font-size: 11px; fill: var(--ink-soft); }
 .chart .even-label { font-size: 11px; }
-.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 28px; }
 .grid2 .panel { margin-bottom: 0; }
 
 /* regional unit filter */
