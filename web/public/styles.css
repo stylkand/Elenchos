@@ -33,6 +33,10 @@ a { color: var(--ink); }
 .brand { text-decoration: none; display: grid; }
 .wordmark { font-family: var(--serif); font-size: 26px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.1; }
 .tagline { color: var(--ink-soft); font-size: 13.5px; }
+.nav { display: flex; gap: 18px; margin-right: auto; margin-left: 28px; }
+.nav a { text-decoration: none; color: var(--ink-soft); font-weight: 500; padding: 4px 0; border-bottom: 2px solid transparent; }
+.nav a:hover { color: var(--ink); }
+.nav a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--ink); }
 .tools { display: flex; gap: 10px; align-items: center; }
 .search { position: relative; }
 .search input, .year select {
@@ -152,6 +156,7 @@ td a:hover { text-decoration: underline; }
   .top, .view, .foot { padding-left: 16px; padding-right: 16px; }
   .search input { width: 100%; }
   .tools { width: 100%; }
+  .nav { margin-left: 0; }
   .search { flex: 1; }
   .search-results { width: 100%; }
   .summary, .grid2 { grid-template-columns: 1fr; }
