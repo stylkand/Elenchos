@@ -41,6 +41,11 @@ const STRINGS = {
     "rank.filter": "Filter by name",
     "rank.hint": "Lowest scores first. Select a column heading to sort, or a row for details.",
     "rank.csv": "Download CSV",
+    "areas.title": "By regional unit",
+    "areas.count": "Municipalities",
+    "areas.median": "Median score",
+    "areas.lowest": "Lowest",
+    "areas.flagged": "Flagged",
     "map.label": "Map of municipalities coloured by health score",
     "map.good": "Score 70 and above",
     "map.warn": "40 to 69",
@@ -124,6 +129,11 @@ const STRINGS = {
     "rank.filter": "Φίλτρο ονόματος",
     "rank.hint": "Χαμηλότερος δείκτης πρώτα. Επιλέξτε επικεφαλίδα στήλης για ταξινόμηση ή γραμμή για λεπτομέρειες.",
     "rank.csv": "Λήψη CSV",
+    "areas.title": "Ανά περιφερειακή ενότητα",
+    "areas.count": "Δήμοι",
+    "areas.median": "Διάμεσος δείκτης",
+    "areas.lowest": "Χαμηλότερος",
+    "areas.flagged": "Με επισημάνσεις",
     "map.label": "Χάρτης δήμων χρωματισμένος με βάση τον δείκτη υγείας",
     "map.good": "Δείκτης 70 και άνω",
     "map.warn": "40 έως 69",
@@ -387,9 +397,32 @@ async function renderRanking() {
         el("td", { class: "num" }, shareCell(r.top1_share)),
         el("td", { class: "num hide-sm" }, pct(r.december_share)),
         el("td", { class: "hide-sm" }, r.flags.map((f) => el("span", { class: "flag" }, flagLabel(f)))),
-      ))))
+      )))),
+    hasAreas && !state.area && !needle ? await areaSummary(data.year, areaChip) : null
   );
   updateMap(data.year);
+}
+
+async function areaSummary(year, chipFor) {
+  let rows;
+  try { rows = (await api(`/api/areas?year=${year}`)).areas; } catch { return null; }
+  if (rows.length < 2) return null;
+  // Reuse the area chip behaviour (state, address bar, re-render) by clicking a throwaway chip.
+  const pick = (a) => chipFor(a, "").click();
+  return el("section", { class: "panel area-summary" },
+    el("h2", {}, t("areas.title")),
+    el("table", {},
+      el("thead", {}, el("tr", {},
+        el("th", {}, t("rank.unit")), el("th", { class: "num" }, t("areas.count")),
+        el("th", {}, t("areas.median")), el("th", { class: "num hide-sm" }, t("areas.lowest")),
+        el("th", { class: "num" }, t("col.paid")), el("th", { class: "num hide-sm" }, t("areas.flagged")))),
+      el("tbody", {}, rows.map((a) => el("tr", { class: "link", onclick: () => pick(a.area) },
+        el("td", {}, el("a", { href: `#/?area=${encodeURIComponent(a.area)}`, onclick: (e) => { e.preventDefault(); pick(a.area); } }, areaName(a.area))),
+        el("td", { class: "num" }, int.format(a.municipalities)),
+        el("td", {}, scoreBadge(a.median_score)),
+        el("td", { class: "num hide-sm" }, int.format(a.min_score)),
+        el("td", { class: "num" }, eurShort(a.total_paid)),
+        el("td", { class: "num hide-sm" }, int.format(a.flagged)))))));
 }
 
 // ---------------------------------------------------------------- map

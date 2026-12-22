@@ -201,3 +201,5 @@ td a:hover { text-decoration: underline; }
   a { color: inherit; text-decoration: none; }
   .foot { border: 0; padding: 8pt 0 0; }
 }
+
+.area-summary { margin-top: 28px; }
