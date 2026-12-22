@@ -6,6 +6,7 @@ x-db-url: &db-url
 services:
   db:
     image: postgres:17-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_DB: elenchos
       POSTGRES_USER: elenchos
@@ -38,6 +39,7 @@ services:
 
   api:
     build: ./api
+    restart: unless-stopped
     environment:
       <<: *db-url
     depends_on:
@@ -51,6 +53,7 @@ services:
 
   web:
     build: ./web
+    restart: unless-stopped
     ports:
       - "127.0.0.1:${WEB_PORT:-8081}:80"
     depends_on:
