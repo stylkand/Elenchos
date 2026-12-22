@@ -37,6 +37,15 @@ The ranking, lowest score first.
 Everything above for one municipality, plus `months` (12 entries), `top_suppliers` (15) and
 `largest_payments` (10, each with its Diavgeia `ada`). `404` if there is no data for that year.
 
+## `GET /api/municipalities/{uid}/history`
+
+One row per downloaded year: `year`, `score`, `total_paid`, `payments`, `suppliers`, `top1_share`,
+`december_share`, `flags`. `404` if the municipality has no scores.
+
+```json
+{"uid": "6114", "years": [{"year": 2024, "score": 88, "...": "..."}, {"year": 2025, "score": 90, "...": "..."}]}
+```
+
 ## `GET /api/suppliers/{afm}?year=2025`
 
 `afm` must be 9 digits. Which municipalities paid this supplier, how much, and the supplier's share of each
