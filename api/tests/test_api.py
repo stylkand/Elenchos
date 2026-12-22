@@ -161,3 +161,12 @@ def test_top_suppliers(monkeypatch):
     r = client().get("/api/suppliers?year=2025")
     assert r.json() == {"year": 2025, "suppliers": rows}
     assert r.headers["cache-control"] == "public, max-age=60"
+
+
+def test_supplier_with_only_awards_is_found(monkeypatch):
+    body = {"afm": "333333333", "name": "ΑΛΛΗ", "year": 2025, "total_paid": 0, "total_awarded": 25000.0,
+            "municipalities": [], "awards": [{"uid": "T1", "awarded": 25000.0, "awards": 1}],
+            "months": [], "recent_payments": []}
+    monkeypatch.setattr(queries, "supplier", lambda db, afm, y: body)
+    r = client().get("/api/suppliers/333333333")
+    assert r.status_code == 200 and r.json()["total_awarded"] == 25000.0
