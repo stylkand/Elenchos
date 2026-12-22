@@ -4,7 +4,11 @@ const FLAG_KEYS = ["top_supplier", "concentrated", "december_spike", "opaque_pay
 const flagLabel = (f) => (FLAG_KEYS.includes(f) ? t(`flag.${f}`) : f);
 // English descriptions come from the API (/api/meta); other languages from STRINGS.
 const flagDescription = (f) => (lang !== "en" && STRINGS[lang][`flagdesc.${f}`]) || state.flags[f] || "";
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS = {
+  en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  el: ["Ιαν", "Φεβ", "Μαρ", "Απρ", "Μάι", "Ιούν", "Ιούλ", "Αύγ", "Σεπ", "Οκτ", "Νοέ", "Δεκ"],
+};
+const monthName = (i) => (MONTHS[lang] || MONTHS.en)[i];
 
 // ---------------------------------------------------------------- language
 
@@ -195,10 +199,17 @@ function applyStaticText() {
 
 const state = { years: [], year: null, flags: {}, areas: [], area: "", filter: "", sort: { key: "score", dir: 1 } };
 const $ = (s) => document.querySelector(s);
-const eur = new Intl.NumberFormat("en-GB", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
-const eurShort = (v) => v >= 1e6 ? `€${(v / 1e6).toFixed(1)}m` : v >= 1e3 ? `€${Math.round(v / 1e3)}k` : eur.format(v);
-const int = new Intl.NumberFormat("en-GB");
-const pct = (v) => (!v ? "0%" : `${(100 * v).toFixed(v >= 0.1 ? 0 : 1)}%`);
+// Number formats follow the interface language: 1,234.5 in English, 1.234,5 in Greek.
+const locale = () => (lang === "el" ? "el-GR" : "en-GB");
+const eur = { format: (v) => new Intl.NumberFormat(locale(), { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(v) };
+const int = { format: (v) => new Intl.NumberFormat(locale()).format(v) };
+const dec1 = (v) => new Intl.NumberFormat(locale(), { maximumFractionDigits: 1, minimumFractionDigits: 1 }).format(v);
+const eurShort = (v) => {
+  if (v >= 1e6) return lang === "el" ? `${dec1(v / 1e6)} εκ. €` : `€${dec1(v / 1e6)}m`;
+  if (v >= 1e3) return lang === "el" ? `${int.format(Math.round(v / 1e3))} χιλ. €` : `€${Math.round(v / 1e3)}k`;
+  return eur.format(v);
+};
+const pct = (v) => (!v ? "0%" : `${new Intl.NumberFormat(locale(), { maximumFractionDigits: v >= 0.1 ? 0 : 1, minimumFractionDigits: v >= 0.1 ? 0 : 1 }).format(100 * v)}%`);
 
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -471,8 +482,8 @@ function monthChart(months, total) {
       return svg("g", {},
         svg("rect", { x: pad.l + i * bw + 4, y: y(m.paid), width: bw - 8, height: Math.max(0, h), rx: 2,
           class: i === 11 ? `bar-dec${decHot ? " hot" : ""}` : "bar-month" },
-          svg("title", {}, `${MONTHS[i]}: ${eur.format(m.paid)} in ${int.format(m.payments)} payments`)),
-        svg("text", { x: pad.l + i * bw + bw / 2, y: H - 8, "text-anchor": "middle" }, MONTHS[i]));
+          svg("title", {}, `${monthName(i)}: ${eur.format(m.paid)} in ${int.format(m.payments)} payments`)),
+        svg("text", { x: pad.l + i * bw + bw / 2, y: H - 8, "text-anchor": "middle" }, monthName(i)));
     }),
     svg("line", { x1: pad.l, x2: W - pad.r, y1: even, y2: even, class: "even" }),
     svg("text", { x: pad.l + 4, y: even - 5, "text-anchor": "start", class: "even-label" }, "even spread (1/12 per month)"));
