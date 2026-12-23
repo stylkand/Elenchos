@@ -332,3 +332,14 @@ def test_month_windows_cover_every_day_of_a_leap_year():
 def test_month_windows_in_a_common_year_end_on_the_28th():
     w = dict(diavgeia.month_windows(2025, dt.date(2025, 2, 10), dt.date(2025, 3, 5)))
     assert w == {dt.date(2025, 2, 10): dt.date(2025, 2, 28), dt.date(2025, 3, 1): dt.date(2025, 3, 5)}
+
+
+def test_attica_preset_names_are_unique_after_folding():
+    # Two entries that fold to the same name would make one municipality be picked twice.
+    seen = {}
+    for area, names in PRESETS["attica"].items():
+        for entry in names:
+            key = diavgeia.fold(entry.split("|")[0])
+            assert key not in seen, f"{entry} ({area}) duplicates {seen[key]}"
+            seen[key] = f"{entry} ({area})"
+            assert all(alt.strip() for alt in entry.split("|")), f"empty alternative in {entry!r}"
