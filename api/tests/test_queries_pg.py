@@ -41,6 +41,8 @@ def check_municipality(db):
 def check_supplier(db):
     s = queries.supplier(db, "111111111", 2025)
     assert s["total_paid"] > 0 and s["awards"]
+    act = s["activity"]
+    assert act["first_payment"] <= act["last_payment"] and act["years"] >= 1
 
 
 def check_other_queries(db):

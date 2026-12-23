@@ -210,6 +210,16 @@ def supplier(db, afm: str, year: int) -> dict | None:
             """,
             {"afm": afm, "year": year},
         ),
+        # Across all downloaded years, not just this one: how long this supplier has been paid in Attica.
+        "activity": db.one(
+            """
+            SELECT min(issue_date)::text AS first_payment, max(issue_date)::text AS last_payment,
+                   count(DISTINCT extract(year FROM issue_date))::int AS years
+            FROM money_line
+            WHERE payee_afm = %(afm)s AND type_id = 'Β.2.2'
+            """,
+            {"afm": afm},
+        ),
         "recent_payments": db.all(
             """
             SELECT l.ada, l.issue_date::text AS date, o.label AS municipality, l.amount, d.subject, d.document_url
