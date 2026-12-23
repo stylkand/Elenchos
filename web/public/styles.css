@@ -209,3 +209,5 @@ td a:hover { text-decoration: underline; }
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 .activity { color: var(--ink-soft); margin: -6px 0 18px; font-size: 14px; }
+.map-tip { font-size: 13px; line-height: 1.45; }
+.map-tip .tip-flags { color: var(--bad, #b42318); }
