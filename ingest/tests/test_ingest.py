@@ -318,3 +318,17 @@ def test_nikaia_abbreviated_spelling_matches():
     orgs = [{"uid": "9", "label": "ΔΗΜΟΣ ΝΙΚΑΙΑΣ - ΑΓ. ΙΩΑΝΝΗ ΡΕΝΤΗ", "category": "MUNICIPALITY"}]
     sel, _ = diavgeia.select_targets(orgs, "attica", PRESETS)
     assert [o["uid"] for o in sel] == ["9"] and sel[0]["area"] == "Piraeus"
+
+
+def test_month_windows_cover_every_day_of_a_leap_year():
+    w = list(diavgeia.month_windows(2024, dt.date(2024, 1, 1), dt.date(2024, 12, 31)))
+    assert len(w) == 12
+    assert w[1] == (dt.date(2024, 2, 1), dt.date(2024, 2, 29))
+    assert sum((b - a).days + 1 for a, b in w) == 366
+    # Windows are back to back: no gaps, no overlaps.
+    assert all(w[i][1] + dt.timedelta(days=1) == w[i + 1][0] for i in range(11))
+
+
+def test_month_windows_in_a_common_year_end_on_the_28th():
+    w = dict(diavgeia.month_windows(2025, dt.date(2025, 2, 10), dt.date(2025, 3, 5)))
+    assert w == {dt.date(2025, 2, 10): dt.date(2025, 2, 28), dt.date(2025, 3, 1): dt.date(2025, 3, 5)}
