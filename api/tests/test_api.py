@@ -209,3 +209,23 @@ def test_areas_endpoint(monkeypatch):
 
 def test_areas_rejects_bad_year():
     assert client().get("/api/areas?year=19").status_code == 400
+
+
+def test_search_trims_and_caps_the_query(monkeypatch):
+    seen = {}
+
+    def fake(db, q, year):
+        seen["q"] = q
+        return {"municipalities": [], "suppliers": []}
+
+    monkeypatch.setattr(queries, "search", fake)
+    client().get("/api/search?q=" + "  " + "α" * 200 + "  ")
+    assert seen["q"] == "α" * 80
+
+
+def test_search_passes_greek_query_and_year(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(queries, "search", lambda db, q, y: seen.update(q=q, y=y) or {"municipalities": [{"uid": "T1"}], "suppliers": []})
+    r = client().get("/api/search", params={"q": "Αθηναίων", "year": "2024"})
+    assert r.status_code == 200 and r.json()["municipalities"] == [{"uid": "T1"}]
+    assert seen == {"q": "Αθηναίων", "y": 2024}
