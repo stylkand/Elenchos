@@ -646,7 +646,8 @@ async function updateMap(year) {
   m.setPaintProperty("muni-fill", "fill-opacity", sel ? ["case", ["==", ["get", "area"], sel], 0.7, 0.12] : 0.6);
   const feats = sel ? mapState.data.features.filter((f) => f.properties.area === sel) : mapState.data.features;
   const b = fcBounds(feats);
-  if (b) m.fitBounds(b, { padding: 24, duration: 400 });
+  const still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (b) m.fitBounds(b, { padding: 24, duration: still ? 0 : 400 });
 }
 
 // ---------------------------------------------------------------- municipality
@@ -897,6 +898,8 @@ function initSearch() {
 
 async function route() {
   $("#search-results").hidden = true;
+  // The map is kept between pages; don't let a tooltip from the last visit reappear with it.
+  if (mapState.popup) mapState.popup.remove();
   const [path, query = ""] = (location.hash || "#/").split("?");
   const [, kind, id] = path.split("/");
   const params = new URLSearchParams(query);
