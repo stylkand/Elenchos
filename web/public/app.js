@@ -41,6 +41,7 @@ const STRINGS = {
     "rank.filter": "Filter by name",
     "rank.hint": "Lowest scores first. Select a column heading to sort, or a row for details.",
     "rank.csv": "Download CSV",
+    "m.ada": "ADA {ada}",
     "foot.lastrun": "Data last downloaded: {when}",
     "nf.title": "Page not found",
     "nf.text": "This address doesn't match any page of the dashboard.",
@@ -171,6 +172,7 @@ const STRINGS = {
     "rank.filter": "Φίλτρο ονόματος",
     "rank.hint": "Χαμηλότερος δείκτης πρώτα. Επιλέξτε επικεφαλίδα στήλης για ταξινόμηση ή γραμμή για λεπτομέρειες.",
     "rank.csv": "Λήψη CSV",
+    "m.ada": "ΑΔΑ {ada}",
     "foot.lastrun": "Τελευταία λήψη δεδομένων: {when}",
     "nf.title": "Η σελίδα δεν βρέθηκε",
     "nf.text": "Αυτή η διεύθυνση δεν αντιστοιχεί σε καμία σελίδα του πίνακα.",
@@ -721,7 +723,8 @@ async function renderMunicipality(uid) {
         el("p", { class: "note" }, t("m.largestNote")),
         el("table", {}, el("tbody", {}, m.largest_payments.map((p) => el("tr", {},
           el("td", {}, el("a", { href: diavgeiaUrl(p.ada), target: "_blank", rel: "noopener" }, p.name || t("m.unidentified")),
-            el("div", { class: "muted" }, p.date)),
+            p.subject ? el("div", { class: "subject", title: p.subject }, p.subject) : null,
+            el("div", { class: "muted" }, p.date, " · ", t("m.ada", { ada: p.ada }))),
           el("td", { class: "num" }, eur.format(p.amount)))))))),
   );
   const awards = awardsPanel(m);
