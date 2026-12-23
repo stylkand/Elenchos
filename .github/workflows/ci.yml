@@ -5,10 +5,16 @@ on:
     branches: [main]
   pull_request:
 
+# A newer push to the same branch makes the older run pointless; cancel it.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   tests:
     name: Tests (ingest + api)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -30,6 +36,7 @@ jobs:
   web:
     name: Web and scripts (syntax)
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -47,6 +54,7 @@ jobs:
   sql:
     name: Scoring SQL on PostgreSQL
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     services:
       postgres:
         image: postgres:17-alpine
@@ -91,6 +99,7 @@ jobs:
   images:
     name: Docker images build
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Validate compose file
