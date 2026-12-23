@@ -41,6 +41,9 @@ const STRINGS = {
     "rank.filter": "Filter by name",
     "rank.hint": "Lowest scores first. Select a column heading to sort, or a row for details.",
     "rank.csv": "Download CSV",
+    "s.activity.once": "Paid once, on {date}.",
+    "s.activity.one": "First paid {first}, last paid {last}.",
+    "s.activity.many": "First paid {first}, last paid {last}, in {n} different years.",
     "m.ada": "ADA {ada}",
     "foot.lastrun": "Data last downloaded: {when}",
     "nf.title": "Page not found",
@@ -172,6 +175,9 @@ const STRINGS = {
     "rank.filter": "Φίλτρο ονόματος",
     "rank.hint": "Χαμηλότερος δείκτης πρώτα. Επιλέξτε επικεφαλίδα στήλης για ταξινόμηση ή γραμμή για λεπτομέρειες.",
     "rank.csv": "Λήψη CSV",
+    "s.activity.once": "Μία πληρωμή, στις {date}.",
+    "s.activity.one": "Πρώτη πληρωμή {first}, τελευταία {last}.",
+    "s.activity.many": "Πρώτη πληρωμή {first}, τελευταία {last}, σε {n} διαφορετικά έτη.",
     "m.ada": "ΑΔΑ {ada}",
     "foot.lastrun": "Τελευταία λήψη δεδομένων: {when}",
     "nf.title": "Η σελίδα δεν βρέθηκε",
@@ -776,6 +782,15 @@ function awardsPanel(m) {
 
 // ---------------------------------------------------------------- supplier
 
+function activityLine(a) {
+  if (!a || !a.first_payment) return null;
+  const date = (d) => new Intl.DateTimeFormat(locale(), { dateStyle: "medium" }).format(new Date(`${d}T12:00:00`));
+  return el("p", { class: "activity" }, a.first_payment === a.last_payment
+    ? t("s.activity.once", { date: date(a.first_payment) })
+    : t(a.years === 1 ? "s.activity.one" : "s.activity.many",
+      { first: date(a.first_payment), last: date(a.last_payment), n: a.years }));
+}
+
 async function renderSupplier(afm) {
   const s = await api(`/api/suppliers/${encodeURIComponent(afm)}`);
   setTitle(s.name || afm);
@@ -788,6 +803,7 @@ async function renderSupplier(afm) {
     el("a", { class: "crumb", href: "#/suppliers" }, t("s.crumb", { year: s.year })),
     el("h1", {}, s.name || afm),
     el("p", { class: "lede" }, t("s.taxid", { afm }), paidText, awardText),
+    activityLine(s.activity),
     n ? el("section", { class: "panel" },
       el("h2", {}, t("s.who")),
       el("p", { class: "note" }, t("s.whoNote")),
