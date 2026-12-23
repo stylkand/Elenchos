@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use Elenchos or its scores in research or reporting, please cite it as below."
+title: "Elenchos: financial health monitor for the municipalities of Attica"
+type: software
+authors:
+  - alias: stylkand
+repository-code: "https://github.com/stylkand/elenchos"
+license: MIT
+keywords:
+  - open data
+  - public spending
+  - municipalities
+  - Diavgeia
+  - Greece

@@ -1,0 +1,14 @@
+# Groups merged pull requests in automatically generated release notes, by branch prefix label.
+changelog:
+  exclude:
+    labels: [skip-changelog]
+    authors: [dependabot]
+  categories:
+    - title: New features
+      labels: [feature, enhancement]
+    - title: Fixes
+      labels: [bug, fix]
+    - title: Documentation
+      labels: [documentation]
+    - title: Everything else
+      labels: ["*"]
