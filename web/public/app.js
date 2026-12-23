@@ -41,6 +41,9 @@ const STRINGS = {
     "rank.filter": "Filter by name",
     "rank.hint": "Lowest scores first. Select a column heading to sort, or a row for details.",
     "rank.csv": "Download CSV",
+    "map.paid": "{amount} paid",
+    "map.flags.one": "1 pattern flagged",
+    "map.flags.many": "{n} patterns flagged",
     "s.activity.once": "Paid once, on {date}.",
     "s.activity.one": "First paid {first}, last paid {last}.",
     "s.activity.many": "First paid {first}, last paid {last}, in {n} different years.",
@@ -175,6 +178,9 @@ const STRINGS = {
     "rank.filter": "Φίλτρο ονόματος",
     "rank.hint": "Χαμηλότερος δείκτης πρώτα. Επιλέξτε επικεφαλίδα στήλης για ταξινόμηση ή γραμμή για λεπτομέρειες.",
     "rank.csv": "Λήψη CSV",
+    "map.paid": "Πληρωμές {amount}",
+    "map.flags.one": "1 επισήμανση",
+    "map.flags.many": "{n} επισημάνσεις",
     "s.activity.once": "Μία πληρωμή, στις {date}.",
     "s.activity.one": "Πρώτη πληρωμή {first}, τελευταία {last}.",
     "s.activity.many": "Πρώτη πληρωμή {first}, τελευταία {last}, σε {n} διαφορετικά έτη.",
@@ -617,9 +623,15 @@ async function updateMap(year) {
       m.on("mousemove", "muni-fill", (e) => {
         m.getCanvas().style.cursor = "pointer";
         const p = e.features[0].properties;
-        const score = p.score === null || p.score === undefined || p.score === "null" ? t("map.nodata") : t("map.score", { n: p.score });
+        // MapLibre turns null properties into the string "null".
+        const has = (v) => v !== null && v !== undefined && v !== "null";
+        const score = has(p.score) ? t("map.score", { n: p.score }) : t("map.nodata");
+        const flags = Number(p.flags) || 0;
         mapState.popup.setLngLat(e.lngLat).setDOMContent(
-          el("div", {}, el("strong", {}, muniName(p.name)), el("br"), score)).addTo(m);
+          el("div", { class: "map-tip" }, el("strong", {}, muniName(p.name)),
+            el("div", {}, score),
+            has(p.total_paid) ? el("div", {}, t("map.paid", { amount: eurShort(Number(p.total_paid)) })) : null,
+            flags ? el("div", { class: "tip-flags" }, t(flags === 1 ? "map.flags.one" : "map.flags.many", { n: flags })) : null)).addTo(m);
       });
       m.on("mouseleave", "muni-fill", () => { m.getCanvas().style.cursor = ""; mapState.popup.remove(); });
       resolve();
