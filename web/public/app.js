@@ -123,7 +123,7 @@ const STRINGS = {
     "m.topSuppliers": "Largest suppliers",
     "m.topSuppliersNote": "Share of everything the municipality paid this year.",
     "m.largest": "Largest single payments",
-    "m.largestNote": "Each links to the original decision on Diavgeia.",
+    "m.largestNote": "Select a payee to see all their payments, or the ADA to open the decision on Diavgeia.",
     "m.unidentified": "Unidentified payee",
     "s.paid.one": "Paid {amount} by 1 municipality in {year}.",
     "s.paid.many": "Paid {amount} by {n} municipalities in {year}.",
@@ -258,7 +258,7 @@ const STRINGS = {
     "m.topSuppliers": "Μεγαλύτεροι προμηθευτές",
     "m.topSuppliersNote": "Μερίδιο επί του συνόλου των πληρωμών του δήμου για το έτος.",
     "m.largest": "Μεγαλύτερες πληρωμές",
-    "m.largestNote": "Κάθε γραμμή οδηγεί στην αρχική απόφαση στη Διαύγεια.",
+    "m.largestNote": "Επιλέξτε δικαιούχο για όλες τις πληρωμές του ή τον ΑΔΑ για την απόφαση στη Διαύγεια.",
     "m.unidentified": "Αταύτιστος δικαιούχος",
     "s.paid.one": "Πληρώθηκε {amount} από 1 δήμο το {year}.",
     "s.paid.many": "Πληρώθηκε {amount} από {n} δήμους το {year}.",
@@ -722,9 +722,13 @@ async function renderMunicipality(uid) {
         el("h2", {}, t("m.largest")),
         el("p", { class: "note" }, t("m.largestNote")),
         el("table", {}, el("tbody", {}, m.largest_payments.map((p) => el("tr", {},
-          el("td", {}, el("a", { href: diavgeiaUrl(p.ada), target: "_blank", rel: "noopener" }, p.name || t("m.unidentified")),
+          el("td", {},
+            // Payee goes to their supplier page; the ΑΔΑ goes to the decision on Diavgeia.
+            /^\d{9}$/.test(p.afm || "") ? el("a", { href: `#/s/${p.afm}` }, p.name || p.afm)
+              : el("span", {}, p.name || t("m.unidentified")),
             p.subject ? el("div", { class: "subject", title: p.subject }, p.subject) : null,
-            el("div", { class: "muted" }, p.date, " · ", t("m.ada", { ada: p.ada }))),
+            el("div", { class: "muted" }, p.date, " · ",
+              el("a", { href: diavgeiaUrl(p.ada), target: "_blank", rel: "noopener" }, t("m.ada", { ada: p.ada })))),
           el("td", { class: "num" }, eur.format(p.amount)))))))),
   );
   const awards = awardsPanel(m);
