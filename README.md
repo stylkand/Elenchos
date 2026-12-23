@@ -136,6 +136,8 @@ law requires them to be published for public payments. Elenchos only aggregates 
 - [Data sources](docs/data-sources.md): where the data comes from and its licences
 - [API](docs/api.md): every endpoint with example responses
 - [Architecture](docs/architecture.md): services, tables and design choices
+- [Operations](docs/operations.md): scheduled refreshes, backups and recovery
+- [FAQ](docs/faq.md) and [glossary](docs/glossary.md): common questions and the terms used, in English and Greek
 - [Contributing](CONTRIBUTING.md)
 
 ## Project layout
