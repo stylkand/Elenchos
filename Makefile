@@ -1,4 +1,4 @@
-.PHONY: up probe ingest rescore map down reset logs smoke test psql help backup status weekly
+.PHONY: up probe ingest rescore map down reset logs smoke test psql help backup status weekly check
 
 up:            ## build and start db, api, web
 	docker compose up -d --build
@@ -33,6 +33,12 @@ psql:          ## open a SQL prompt in the database
 test:          ## unit tests (needs python3 + pytest + starlette + httpx)
 	cd ingest && python3 -m pytest -q
 	cd api && python3 -m pytest -q
+
+check: test    ## everything CI checks that doesn't need Docker or Postgres
+	node --check web/public/app.js
+	node scripts/check_i18n.mjs
+	python3 scripts/check_links.py
+	bash -n scripts/*.sh
 
 weekly:        ## fetch new decisions, rescore and back up (for a scheduled job)
 	./scripts/weekly.sh
