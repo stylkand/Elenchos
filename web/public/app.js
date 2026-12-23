@@ -41,6 +41,7 @@ const STRINGS = {
     "rank.filter": "Filter by name",
     "rank.hint": "Lowest scores first. Select a column heading to sort, or a row for details.",
     "rank.csv": "Download CSV",
+    "foot.lastrun": "Data last downloaded: {when}",
     "nf.title": "Page not found",
     "nf.text": "This address doesn't match any page of the dashboard.",
     "method.title": "How scores work",
@@ -170,6 +171,7 @@ const STRINGS = {
     "rank.filter": "Φίλτρο ονόματος",
     "rank.hint": "Χαμηλότερος δείκτης πρώτα. Επιλέξτε επικεφαλίδα στήλης για ταξινόμηση ή γραμμή για λεπτομέρειες.",
     "rank.csv": "Λήψη CSV",
+    "foot.lastrun": "Τελευταία λήψη δεδομένων: {when}",
     "nf.title": "Η σελίδα δεν βρέθηκε",
     "nf.text": "Αυτή η διεύθυνση δεν αντιστοιχεί σε καμία σελίδα του πίνακα.",
     "method.title": "Πώς υπολογίζεται ο δείκτης",
@@ -885,11 +887,18 @@ async function route() {
   }
 }
 
+function showLastRun() {
+  if (!state.lastRun || Number.isNaN(state.lastRun.getTime())) return;
+  const when = new Intl.DateTimeFormat(locale(), { dateStyle: "long", timeStyle: "short" }).format(state.lastRun);
+  $("#last-run").textContent = t("foot.lastrun", { when });
+}
+
 function setLang(next) {
   lang = next;
   try { localStorage.setItem("elenchos.lang", lang); } catch { /* private mode: keep for this visit only */ }
   $("#lang").textContent = lang === "el" ? "EN" : "ΕΛ";
   applyStaticText();
+  showLastRun();
   route();
 }
 
@@ -909,9 +918,11 @@ async function start() {
       const sel = $("#year");
       sel.replaceChildren(...meta.years.map((y) => el("option", { value: y }, y)));
       sel.addEventListener("change", () => { state.year = Number(sel.value); route(); });
-      if (meta.last_run && meta.last_run.finished_at) {
-        $("#last-run").textContent = `Data downloaded ${meta.last_run.finished_at.slice(0, 16)}`;
-      }
+      // Postgres sends "2026-12-21 08:02:00+00"; make it ISO 8601 so every browser parses it.
+      const iso = meta.last_run && meta.last_run.finished_at
+        ? meta.last_run.finished_at.replace(" ", "T").replace(/([+-]\d{2})$/, "$1:00") : null;
+      state.lastRun = iso ? new Date(iso) : null;
+      showLastRun();
     } else {
       $("#year").hidden = true;
     }
